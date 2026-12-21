@@ -109,8 +109,9 @@ func (g *generator) transpileSliceExpression(expr *ast.SliceExpression, onError 
 // transpileIndexOperand renders the index of `obj[index]` or `obj[index] = v`.
 // An index that is statically an integer stays a native int64 and native
 // reports true, so the caller can reach for object.IndexInt / SetIndexInt and
-// skip both the boxing (an allocation for anything above 255) and the
-// interface dispatch; anything else is boxed as usual.
+// skip both the boxing and the interface dispatch (without this matmul runs
+// about 13% slower, even though boxing a small Int does not allocate);
+// anything else is boxed as usual.
 func (g *generator) transpileIndexOperand(index ast.Expression, onError errHandler) (pre []jen.Code, code *jen.Statement, native bool, err error) {
 	if g.nativeTypeOf(index) == tyInt {
 		pre, code, err = g.emitNative(index, onError)

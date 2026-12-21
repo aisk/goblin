@@ -4,9 +4,10 @@ package object
 //
 // The transpiler keeps provably-integer locals as Go int64; when such a value
 // meets a boxed operand (a list element, a parameter, a field) the general
-// entry points would first box it — an allocation for anything above 255 —
-// and then dispatch on both sides. These variants take the integer as it is
-// and answer the numeric cases directly. Every other receiver reaches exactly
+// entry points would first box it and then dispatch on the type of both
+// sides. Boxing a small Int no longer allocates, but the second dispatch is
+// still most of the cost (nqueens runs about 60% slower without these). These
+// variants take the integer as it is and answer the numeric cases directly. Every other receiver reaches exactly
 // the boxed call it would have reached anyway, so a user type's Num or
 // Ord impl sees the same Int operand and produces the same error text.
 //
