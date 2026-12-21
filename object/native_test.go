@@ -8,7 +8,7 @@ import (
 // The native-right variants must answer exactly what the boxed entry points
 // answer, for numbers, mixed numbers, and anything else.
 func TestNativeRightOperatorsMatchBoxed(t *testing.T) {
-	lefts := []Object{Integer(7), Float(7.5), String("s"), Nil, &List{}}
+	lefts := []Object{NewInt(7), Float(7.5), String("s"), Nil, &List{}}
 	rights := []int64{3, 0, -2, 1000}
 
 	type binary struct {
@@ -24,7 +24,7 @@ func TestNativeRightOperatorsMatchBoxed(t *testing.T) {
 		for _, a := range lefts {
 			for _, b := range rights {
 				got, gotErr := op.native(a, b)
-				want, wantErr := op.boxed(a, Integer(b))
+				want, wantErr := op.boxed(a, NewInt(int64(b)))
 				if (gotErr == nil) != (wantErr == nil) || (gotErr != nil && gotErr.Error() != wantErr.Error()) {
 					t.Fatalf("%sInt(%v, %d): error %v, boxed %v", op.name, a, b, gotErr, wantErr)
 				}
@@ -48,13 +48,13 @@ func TestNativeRightOperatorsMatchBoxed(t *testing.T) {
 			}
 			for _, op := range orders {
 				got, gotErr := op.native(a, b)
-				want, wantErr := op.boxed(a, Integer(b))
+				want, wantErr := op.boxed(a, NewInt(int64(b)))
 				if (gotErr == nil) != (wantErr == nil) || got != want || (gotErr != nil && gotErr.Error() != wantErr.Error()) {
 					t.Fatalf("%sInt(%v, %d) = %v, %v; boxed %v, %v", op.name, a, b, got, gotErr, want, wantErr)
 				}
 			}
 			eq, err := EqualsInt(a, b)
-			wantEq, wantEqErr := Equals(a, Integer(b))
+			wantEq, wantEqErr := Equals(a, NewInt(int64(b)))
 			if err != nil || wantEqErr != nil || eq != wantEq {
 				t.Fatalf("EqualsInt(%v, %d) = %v, %v; boxed %v, %v", a, b, eq, err, wantEq, wantEqErr)
 			}

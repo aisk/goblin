@@ -48,7 +48,7 @@ func (v Bytes) Hash() (uint64, error) { return maphash.Bytes(hashSeed, v), nil }
 // decided there (see numericEquals): 1 and 1.0 are one dict key. Distinct
 // huge integers may round to the same float64 and thus share a hash; that is
 // a collision the dict resolves, not a merge.
-func (v Integer) Hash() (uint64, error) { return hashNumber(float64(v)), nil }
+func (v intValue) Hash() (uint64, error) { return hashNumber(float64(v)), nil }
 
 func (v Float) Hash() (uint64, error) { return hashNumber(float64(v)), nil }
 

@@ -15,96 +15,230 @@ import "math"
 // caller raises the type error itself, so each caller keeps naming the types
 // the way it sees them.
 
+// The cases of every switch below are ordered by frequency: a small Int
+// costs one type comparison and a Float two, as before Int had two
+// representations; a big Int, rare, comes last. The whole int-int and
+// float-float paths stay in one function so that nothing is called on them.
 func numericAdd(a, b Object) (Object, bool, error) {
 	switch lhs := a.(type) {
-	case Integer:
+	case *smallInt:
+		x := lhs.Int64()
 		switch rhs := b.(type) {
-		case Integer:
-			c, ok := CheckedAdd(int64(lhs), int64(rhs))
+		case *smallInt:
+			y := rhs.Int64()
+			c, ok := CheckedAdd(x, y)
 			if !ok {
 				return nil, true, NewIntegerOverflow()
 			}
-			return Integer(c), true, nil
+			return NewInt(c), true, nil
 		case Float:
-			return Float(lhs) + rhs, true, nil
+			x := Float(x)
+			return x + rhs, true, nil
+		case *bigInt:
+			y := rhs.Int64()
+			c, ok := CheckedAdd(x, y)
+			if !ok {
+				return nil, true, NewIntegerOverflow()
+			}
+			return NewInt(c), true, nil
 		}
 	case Float:
 		switch rhs := b.(type) {
 		case Float:
 			return lhs + rhs, true, nil
-		case Integer:
-			return lhs + Float(rhs), true, nil
+		case *smallInt:
+			y := Float(rhs.Int64())
+			return lhs + y, true, nil
+		case *bigInt:
+			y := Float(rhs.Int64())
+			return lhs + y, true, nil
 		}
+	case *bigInt:
+		return intAdd(lhs.Int64(), b)
+	}
+	return nil, false, nil
+}
+
+func intAdd(x int64, b Object) (Object, bool, error) {
+	switch rhs := b.(type) {
+	case *smallInt:
+		y := rhs.Int64()
+		c, ok := CheckedAdd(x, y)
+		if !ok {
+			return nil, true, NewIntegerOverflow()
+		}
+		return NewInt(c), true, nil
+	case Float:
+		x := Float(x)
+		return x + rhs, true, nil
+	case *bigInt:
+		y := rhs.Int64()
+		c, ok := CheckedAdd(x, y)
+		if !ok {
+			return nil, true, NewIntegerOverflow()
+		}
+		return NewInt(c), true, nil
 	}
 	return nil, false, nil
 }
 
 func numericMinus(a, b Object) (Object, bool, error) {
 	switch lhs := a.(type) {
-	case Integer:
+	case *smallInt:
+		x := lhs.Int64()
 		switch rhs := b.(type) {
-		case Integer:
-			c, ok := CheckedSub(int64(lhs), int64(rhs))
+		case *smallInt:
+			y := rhs.Int64()
+			c, ok := CheckedSub(x, y)
 			if !ok {
 				return nil, true, NewIntegerOverflow()
 			}
-			return Integer(c), true, nil
+			return NewInt(c), true, nil
 		case Float:
-			return Float(lhs) - rhs, true, nil
+			x := Float(x)
+			return x - rhs, true, nil
+		case *bigInt:
+			y := rhs.Int64()
+			c, ok := CheckedSub(x, y)
+			if !ok {
+				return nil, true, NewIntegerOverflow()
+			}
+			return NewInt(c), true, nil
 		}
 	case Float:
 		switch rhs := b.(type) {
 		case Float:
 			return lhs - rhs, true, nil
-		case Integer:
-			return lhs - Float(rhs), true, nil
+		case *smallInt:
+			y := Float(rhs.Int64())
+			return lhs - y, true, nil
+		case *bigInt:
+			y := Float(rhs.Int64())
+			return lhs - y, true, nil
 		}
+	case *bigInt:
+		return intMinus(lhs.Int64(), b)
+	}
+	return nil, false, nil
+}
+
+func intMinus(x int64, b Object) (Object, bool, error) {
+	switch rhs := b.(type) {
+	case *smallInt:
+		y := rhs.Int64()
+		c, ok := CheckedSub(x, y)
+		if !ok {
+			return nil, true, NewIntegerOverflow()
+		}
+		return NewInt(c), true, nil
+	case Float:
+		x := Float(x)
+		return x - rhs, true, nil
+	case *bigInt:
+		y := rhs.Int64()
+		c, ok := CheckedSub(x, y)
+		if !ok {
+			return nil, true, NewIntegerOverflow()
+		}
+		return NewInt(c), true, nil
 	}
 	return nil, false, nil
 }
 
 func numericMultiply(a, b Object) (Object, bool, error) {
 	switch lhs := a.(type) {
-	case Integer:
+	case *smallInt:
+		x := lhs.Int64()
 		switch rhs := b.(type) {
-		case Integer:
-			c, ok := CheckedMul(int64(lhs), int64(rhs))
+		case *smallInt:
+			y := rhs.Int64()
+			c, ok := CheckedMul(x, y)
 			if !ok {
 				return nil, true, NewIntegerOverflow()
 			}
-			return Integer(c), true, nil
+			return NewInt(c), true, nil
 		case Float:
-			return Float(lhs) * rhs, true, nil
+			x := Float(x)
+			return x * rhs, true, nil
+		case *bigInt:
+			y := rhs.Int64()
+			c, ok := CheckedMul(x, y)
+			if !ok {
+				return nil, true, NewIntegerOverflow()
+			}
+			return NewInt(c), true, nil
 		}
 	case Float:
 		switch rhs := b.(type) {
 		case Float:
 			return lhs * rhs, true, nil
-		case Integer:
-			return lhs * Float(rhs), true, nil
+		case *smallInt:
+			y := Float(rhs.Int64())
+			return lhs * y, true, nil
+		case *bigInt:
+			y := Float(rhs.Int64())
+			return lhs * y, true, nil
 		}
+	case *bigInt:
+		return intMultiply(lhs.Int64(), b)
+	}
+	return nil, false, nil
+}
+
+func intMultiply(x int64, b Object) (Object, bool, error) {
+	switch rhs := b.(type) {
+	case *smallInt:
+		y := rhs.Int64()
+		c, ok := CheckedMul(x, y)
+		if !ok {
+			return nil, true, NewIntegerOverflow()
+		}
+		return NewInt(c), true, nil
+	case Float:
+		x := Float(x)
+		return x * rhs, true, nil
+	case *bigInt:
+		y := rhs.Int64()
+		c, ok := CheckedMul(x, y)
+		if !ok {
+			return nil, true, NewIntegerOverflow()
+		}
+		return NewInt(c), true, nil
 	}
 	return nil, false, nil
 }
 
 func numericDivide(a, b Object) (Object, bool, error) {
 	switch lhs := a.(type) {
-	case Integer:
+	case *smallInt:
+		x := lhs.Int64()
 		switch rhs := b.(type) {
-		case Integer:
-			if rhs == 0 {
+		case *smallInt:
+			y := rhs.Int64()
+			if y == 0 {
 				return nil, true, NewZeroDivisionError("division by zero")
 			}
-			c, ok := CheckedDiv(int64(lhs), int64(rhs))
+			c, ok := CheckedDiv(x, y)
 			if !ok {
 				return nil, true, NewIntegerOverflow()
 			}
-			return Integer(c), true, nil
+			return NewInt(c), true, nil
 		case Float:
+			x := Float(x)
 			if rhs == 0 {
 				return nil, true, NewZeroDivisionError("division by zero")
 			}
-			return Float(lhs) / rhs, true, nil
+			return x / rhs, true, nil
+		case *bigInt:
+			y := rhs.Int64()
+			if y == 0 {
+				return nil, true, NewZeroDivisionError("division by zero")
+			}
+			c, ok := CheckedDiv(x, y)
+			if !ok {
+				return nil, true, NewIntegerOverflow()
+			}
+			return NewInt(c), true, nil
 		}
 	case Float:
 		switch rhs := b.(type) {
@@ -113,30 +247,80 @@ func numericDivide(a, b Object) (Object, bool, error) {
 				return nil, true, NewZeroDivisionError("division by zero")
 			}
 			return lhs / rhs, true, nil
-		case Integer:
-			if rhs == 0 {
+		case *smallInt:
+			y := Float(rhs.Int64())
+			if y == 0 {
 				return nil, true, NewZeroDivisionError("division by zero")
 			}
-			return lhs / Float(rhs), true, nil
+			return lhs / y, true, nil
+		case *bigInt:
+			y := Float(rhs.Int64())
+			if y == 0 {
+				return nil, true, NewZeroDivisionError("division by zero")
+			}
+			return lhs / y, true, nil
 		}
+	case *bigInt:
+		return intDivide(lhs.Int64(), b)
+	}
+	return nil, false, nil
+}
+
+func intDivide(x int64, b Object) (Object, bool, error) {
+	switch rhs := b.(type) {
+	case *smallInt:
+		y := rhs.Int64()
+		if y == 0 {
+			return nil, true, NewZeroDivisionError("division by zero")
+		}
+		c, ok := CheckedDiv(x, y)
+		if !ok {
+			return nil, true, NewIntegerOverflow()
+		}
+		return NewInt(c), true, nil
+	case Float:
+		x := Float(x)
+		if rhs == 0 {
+			return nil, true, NewZeroDivisionError("division by zero")
+		}
+		return x / rhs, true, nil
+	case *bigInt:
+		y := rhs.Int64()
+		if y == 0 {
+			return nil, true, NewZeroDivisionError("division by zero")
+		}
+		c, ok := CheckedDiv(x, y)
+		if !ok {
+			return nil, true, NewIntegerOverflow()
+		}
+		return NewInt(c), true, nil
 	}
 	return nil, false, nil
 }
 
 func numericModulo(a, b Object) (Object, bool, error) {
 	switch lhs := a.(type) {
-	case Integer:
+	case *smallInt:
+		x := lhs.Int64()
 		switch rhs := b.(type) {
-		case Integer:
-			if rhs == 0 {
+		case *smallInt:
+			y := rhs.Int64()
+			if y == 0 {
 				return nil, true, NewZeroDivisionError("modulo by zero")
 			}
-			return lhs % rhs, true, nil
+			return NewInt(x % y), true, nil
 		case Float:
+			x := Float(x)
 			if rhs == 0 {
 				return nil, true, NewZeroDivisionError("modulo by zero")
 			}
-			return Float(math.Mod(float64(lhs), float64(rhs))), true, nil
+			return Float(math.Mod(float64(x), float64(rhs))), true, nil
+		case *bigInt:
+			y := rhs.Int64()
+			if y == 0 {
+				return nil, true, NewZeroDivisionError("modulo by zero")
+			}
+			return NewInt(x % y), true, nil
 		}
 	case Float:
 		switch rhs := b.(type) {
@@ -145,33 +329,95 @@ func numericModulo(a, b Object) (Object, bool, error) {
 				return nil, true, NewZeroDivisionError("modulo by zero")
 			}
 			return Float(math.Mod(float64(lhs), float64(rhs))), true, nil
-		case Integer:
-			if rhs == 0 {
+		case *smallInt:
+			y := Float(rhs.Int64())
+			if y == 0 {
 				return nil, true, NewZeroDivisionError("modulo by zero")
 			}
-			return Float(math.Mod(float64(lhs), float64(rhs))), true, nil
+			return Float(math.Mod(float64(lhs), float64(y))), true, nil
+		case *bigInt:
+			y := Float(rhs.Int64())
+			if y == 0 {
+				return nil, true, NewZeroDivisionError("modulo by zero")
+			}
+			return Float(math.Mod(float64(lhs), float64(y))), true, nil
 		}
+	case *bigInt:
+		return intModulo(lhs.Int64(), b)
 	}
 	return nil, false, nil
 }
 
+func intModulo(x int64, b Object) (Object, bool, error) {
+	switch rhs := b.(type) {
+	case *smallInt:
+		y := rhs.Int64()
+		if y == 0 {
+			return nil, true, NewZeroDivisionError("modulo by zero")
+		}
+		return NewInt(x % y), true, nil
+	case Float:
+		x := Float(x)
+		if rhs == 0 {
+			return nil, true, NewZeroDivisionError("modulo by zero")
+		}
+		return Float(math.Mod(float64(x), float64(rhs))), true, nil
+	case *bigInt:
+		y := rhs.Int64()
+		if y == 0 {
+			return nil, true, NewZeroDivisionError("modulo by zero")
+		}
+		return NewInt(x % y), true, nil
+	}
+	return nil, false, nil
+}
+
+// numericEquals reports whether two numbers are equal, and false for its second
+// result when either operand is not a number. IEEE 754 semantics: NaN equals
+// nothing, including itself.
 func numericEquals(a, b Object) (bool, bool) {
 	switch lhs := a.(type) {
-	case Integer:
+	case *smallInt:
+		x := lhs.Int64()
 		switch rhs := b.(type) {
-		case Integer:
-			return lhs == rhs, true
+		case *smallInt:
+			y := rhs.Int64()
+			return x == y, true
 		case Float:
-			return Float(lhs) == rhs, true
+			x := Float(x)
+			return x == rhs, true
+		case *bigInt:
+			y := rhs.Int64()
+			return x == y, true
 		}
 	case Float:
 		switch rhs := b.(type) {
 		case Float:
-			// IEEE 754 semantics: NaN equals nothing, including itself.
 			return lhs == rhs, true
-		case Integer:
-			return lhs == Float(rhs), true
+		case *smallInt:
+			y := Float(rhs.Int64())
+			return lhs == y, true
+		case *bigInt:
+			y := Float(rhs.Int64())
+			return lhs == y, true
 		}
+	case *bigInt:
+		return intEquals(lhs.Int64(), b)
+	}
+	return false, false
+}
+
+func intEquals(x int64, b Object) (bool, bool) {
+	switch rhs := b.(type) {
+	case *smallInt:
+		y := rhs.Int64()
+		return x == y, true
+	case Float:
+		x := Float(x)
+		return x == rhs, true
+	case *bigInt:
+		y := rhs.Int64()
+		return x == y, true
 	}
 	return false, false
 }
@@ -180,20 +426,47 @@ func numericEquals(a, b Object) (bool, bool) {
 // not a number. A pair with a NaN has no order and ranks as unordered.
 func numericCompare(a, b Object) (int, bool) {
 	switch lhs := a.(type) {
-	case Integer:
+	case *smallInt:
+		x := lhs.Int64()
 		switch rhs := b.(type) {
-		case Integer:
-			return compareOrdered(lhs, rhs), true
+		case *smallInt:
+			y := rhs.Int64()
+			return compareOrdered(x, y), true
 		case Float:
-			return compareFloats(Float(lhs), rhs), true
+			x := Float(x)
+			return compareFloats(x, rhs), true
+		case *bigInt:
+			y := rhs.Int64()
+			return compareOrdered(x, y), true
 		}
 	case Float:
 		switch rhs := b.(type) {
 		case Float:
 			return compareFloats(lhs, rhs), true
-		case Integer:
-			return compareFloats(lhs, Float(rhs)), true
+		case *smallInt:
+			y := Float(rhs.Int64())
+			return compareFloats(lhs, y), true
+		case *bigInt:
+			y := Float(rhs.Int64())
+			return compareFloats(lhs, y), true
 		}
+	case *bigInt:
+		return intCompare(lhs.Int64(), b)
+	}
+	return 0, false
+}
+
+func intCompare(x int64, b Object) (int, bool) {
+	switch rhs := b.(type) {
+	case *smallInt:
+		y := rhs.Int64()
+		return compareOrdered(x, y), true
+	case Float:
+		x := Float(x)
+		return compareFloats(x, rhs), true
+	case *bigInt:
+		y := rhs.Int64()
+		return compareOrdered(x, y), true
 	}
 	return 0, false
 }
@@ -205,7 +478,7 @@ func numericCompare(a, b Object) (int, bool) {
 const unordered = 2
 
 // compareOrdered ranks two values of the same totally ordered type.
-func compareOrdered[T Integer | String](a, b T) int {
+func compareOrdered[T int64 | String](a, b T) int {
 	switch {
 	case a < b:
 		return -1

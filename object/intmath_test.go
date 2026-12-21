@@ -41,12 +41,12 @@ func TestCheckedIntegerArithmetic(t *testing.T) {
 
 func TestIntegerOverflowRaises(t *testing.T) {
 	ops := map[string]func() (Object, error){
-		"add":    func() (Object, error) { return Add(Integer(math.MaxInt64), Integer(1)) },
-		"addInt": func() (Object, error) { return AddInt(Integer(math.MaxInt64), 1) },
-		"mul":    func() (Object, error) { return Multiply(Integer(math.MinInt64), Integer(-1)) },
-		"div":    func() (Object, error) { return Divide(Integer(math.MinInt64), Integer(-1)) },
-		"neg":    func() (Object, error) { return Negate(Integer(math.MinInt64)) },
-		"repeat": func() (Object, error) { return String("ab").Multiply(Integer(math.MaxInt64)) },
+		"add":    func() (Object, error) { return Add(NewInt(int64(math.MaxInt64)), NewInt(1)) },
+		"addInt": func() (Object, error) { return AddInt(NewInt(int64(math.MaxInt64)), 1) },
+		"mul":    func() (Object, error) { return Multiply(NewInt(int64(math.MinInt64)), NewInt(-1)) },
+		"div":    func() (Object, error) { return Divide(NewInt(int64(math.MinInt64)), NewInt(-1)) },
+		"neg":    func() (Object, error) { return Negate(NewInt(int64(math.MinInt64))) },
+		"repeat": func() (Object, error) { return String("ab").Multiply(NewInt(int64(math.MaxInt64))) },
 	}
 	for name, op := range ops {
 		if _, err := op(); !errors.Is(err, OverflowError) {

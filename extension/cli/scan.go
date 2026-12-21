@@ -359,7 +359,7 @@ func (s *scanner) finish() (object.Object, error) {
 func (s *scanner) value(p *param) object.Object {
 	switch {
 	case p.kind == kindFlag && p.many:
-		return object.Integer(s.counts[p])
+		return object.NewInt(int64(s.counts[p]))
 	case p.kind == kindFlag:
 		return object.Bool(s.counts[p] > 0)
 	case p.many:

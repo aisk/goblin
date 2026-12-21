@@ -53,7 +53,7 @@ func show(v object.Object) string {
 
 func TestFind(t *testing.T) {
 	m := mustCall(t, "find", object.Args{s(`(\w+)@(\w+)\.com`), s("mail ada@example.com today")})
-	if attr(t, m, "text") != s("ada@example.com") || attr(t, m, "start") != object.Integer(5) || attr(t, m, "end") != object.Integer(20) {
+	if attr(t, m, "text") != s("ada@example.com") || attr(t, m, "start") != object.NewInt(5) || attr(t, m, "end") != object.NewInt(20) {
 		t.Fatalf("match = %s", show(m))
 	}
 	if show(attr(t, m, "groups")) != `["ada", "example"]` {
@@ -94,7 +94,7 @@ func TestFind(t *testing.T) {
 func TestCharacterPositions(t *testing.T) {
 	text := "héllo wörld ünïcode"
 	m := mustCall(t, "find", object.Args{s(`w(?P<mid>ö)rld`), s(text)})
-	start, end := attr(t, m, "start").(object.Integer), attr(t, m, "end").(object.Integer)
+	start, end := attr(t, m, "start").(object.Integer).Int64(), attr(t, m, "end").(object.Integer).Int64()
 	if start != 6 || end != 11 {
 		t.Fatalf("start, end = %d, %d", start, end)
 	}
@@ -107,7 +107,7 @@ func TestCharacterPositions(t *testing.T) {
 		t.Fatalf("span = %v, %v", span, err)
 	}
 	all := mustCall(t, "find_all", object.Args{s(`ü|ö`), s(text)}).(*object.List)
-	if attr(t, all.Elements[1], "start") != object.Integer(12) {
+	if attr(t, all.Elements[1], "start") != object.NewInt(12) {
 		t.Fatalf("second start = %v", attr(t, all.Elements[1], "start"))
 	}
 }
@@ -115,8 +115,8 @@ func TestCharacterPositions(t *testing.T) {
 func TestIndexSpanToDict(t *testing.T) {
 	m := mustCall(t, "find", object.Args{s(`(?P<key>\w+)=(?P<value>\d+)?(x)?`), s("port=")})
 	cases := map[object.Object]object.Object{
-		object.Integer(0): s("port="), object.Integer(1): s("port"), object.Integer(2): object.Nil,
-		s("key"): s("port"), s("value"): object.Nil, object.Integer(3): object.Nil,
+		object.NewInt(0): s("port="), object.NewInt(1): s("port"), object.NewInt(2): object.Nil,
+		s("key"): s("port"), s("value"): object.Nil, object.NewInt(3): object.Nil,
 	}
 	for key, want := range cases {
 		got, err := m.Index(key)
@@ -124,7 +124,7 @@ func TestIndexSpanToDict(t *testing.T) {
 			t.Errorf("m[%v] = %v, %v", key, got, err)
 		}
 	}
-	for _, key := range []object.Object{object.Integer(4), object.Integer(-1), s("nope")} {
+	for _, key := range []object.Object{object.NewInt(4), object.NewInt(-1), s("nope")} {
 		_, err := m.Index(key)
 		if !errors.Is(err, object.IndexError) || err.Error() != "no such capture group: "+fmt.Sprint(key) {
 			t.Errorf("m[%v] = %v", key, err)
@@ -175,7 +175,7 @@ func TestFindAllAndSplit(t *testing.T) {
 	if len(all.Elements) != 3 || attr(t, all.Elements[2], "text") != s("#d") {
 		t.Fatalf("find_all = %s", show(all))
 	}
-	two := mustCall(t, "find_all", object.Args{s(`#(\w+)`), s("#a b #cc #d")}, object.KwArg{Name: "count", Value: object.Integer(2)}).(*object.List)
+	two := mustCall(t, "find_all", object.Args{s(`#(\w+)`), s("#a b #cc #d")}, object.KwArg{Name: "count", Value: object.NewInt(2)}).(*object.List)
 	if len(two.Elements) != 2 {
 		t.Fatalf("count=2 = %d", len(two.Elements))
 	}
@@ -186,7 +186,7 @@ func TestFindAllAndSplit(t *testing.T) {
 	cases := []struct {
 		count object.Object
 		want  string
-	}{{object.Nil, `["a", "b", "c"]`}, {object.Integer(1), `["a", "b,c"]`}, {object.Integer(0), `["a, b,c"]`}}
+	}{{object.Nil, `["a", "b", "c"]`}, {object.NewInt(1), `["a", "b,c"]`}, {object.NewInt(0), `["a, b,c"]`}}
 	for _, c := range cases {
 		got := mustCall(t, "split", object.Args{s(`,\s*`), s("a, b,c")}, object.KwArg{Name: "count", Value: c.count})
 		if show(got) != c.want {
@@ -201,7 +201,7 @@ func TestFindAllAndSplit(t *testing.T) {
 		if name == "replace" {
 			args = append(args, s("b"))
 		}
-		_, err := callFn(name, args, object.KwArg{Name: "count", Value: object.Integer(-1)})
+		_, err := callFn(name, args, object.KwArg{Name: "count", Value: object.NewInt(-1)})
 		if !errors.Is(err, object.ValueError) || err.Error() != name+"() argument 'count' must be non-negative, got -1" {
 			t.Errorf("%s negative count = %v", name, err)
 		}
@@ -222,7 +222,7 @@ func TestReplace(t *testing.T) {
 			t.Errorf("replace(%q, %q, %q) = %v", c.pattern, c.text, c.replacement, got)
 		}
 	}
-	got := mustCall(t, "replace", object.Args{s(`a`), s("aaa"), s("b")}, object.KwArg{Name: "count", Value: object.Integer(2)})
+	got := mustCall(t, "replace", object.Args{s(`a`), s("aaa"), s("b")}, object.KwArg{Name: "count", Value: object.NewInt(2)})
 	if got != s("bba") {
 		t.Fatalf("count=2 = %v", got)
 	}
@@ -245,7 +245,7 @@ func TestReplace(t *testing.T) {
 	if got := mustCall(t, "replace", object.Args{s(`\d+`), s("a1b22"), angle}); got != s("a<1>b<22>") {
 		t.Fatalf("function replace = %v", got)
 	}
-	number := &object.Function{Name: "number", Fn: func(object.CallArgs) (object.Object, error) { return object.Integer(1), nil }}
+	number := &object.Function{Name: "number", Fn: func(object.CallArgs) (object.Object, error) { return object.NewInt(1), nil }}
 	_, err := callFn("replace", object.Args{s(`\d`), s("a1"), number})
 	if !errors.Is(err, object.TypeError) || err.Error() != "replace() replacement function must return String, got Int" {
 		t.Fatalf("non-String result = %v", err)
@@ -255,7 +255,7 @@ func TestReplace(t *testing.T) {
 	if _, err := callFn("replace", object.Args{s(`\d`), s("a1"), failing}); !errors.Is(err, boom) {
 		t.Fatalf("raised error = %v", err)
 	}
-	_, err = callFn("replace", object.Args{s(`\d`), s("a1"), object.Integer(3)})
+	_, err = callFn("replace", object.Args{s(`\d`), s("a1"), object.NewInt(3)})
 	if !errors.Is(err, object.TypeError) || err.Error() != "replace() argument 'replacement' must be String or callable, got Int" {
 		t.Fatalf("bad replacement = %v", err)
 	}

@@ -52,8 +52,8 @@ var _ Object = &Dict{}
 
 // Size returns the number of entries, exposed to Goblin as the read-only
 // property dict.size.
-func (d *Dict) Size() Integer {
-	return Integer(d.count)
+func (d *Dict) Size() Object {
+	return NewInt(int64(d.count))
 }
 
 func (d *Dict) Keys(args CallArgs) (Object, error) {

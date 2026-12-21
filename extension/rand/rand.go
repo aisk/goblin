@@ -87,7 +87,7 @@ func (r *Rand) int(args object.CallArgs) (object.Object, error) {
 	r.mu.Lock()
 	offset := r.below(span)
 	r.mu.Unlock()
-	return object.Integer(int64(uint64(int64(start)) + offset)), nil
+	return object.NewInt(int64(uint64(int64(start)) + offset)), nil
 }
 
 func (r *Rand) float(args object.CallArgs) (object.Object, error) {
@@ -111,7 +111,7 @@ func weightsArg(list *object.List, items int) ([]float64, float64, error) {
 	for i, w := range list.Elements {
 		switch n := w.(type) {
 		case object.Integer:
-			weights[i] = float64(n)
+			weights[i] = float64(n.Int64())
 		case object.Float:
 			weights[i] = float64(n)
 		default:

@@ -208,7 +208,7 @@ func stream(data []byte, closed *bool) object.Object {
 	r := bytes.NewReader(data)
 	return &object.Module{Name: "stream", Members: map[string]object.Object{
 		"read": &object.Function{Name: "read", Fn: func(a object.CallArgs) (object.Object, error) {
-			buf := make([]byte, int(a.Positional[0].(object.Integer)))
+			buf := make([]byte, int(a.Positional[0].(object.Integer).Int64()))
 			n, _ := r.Read(buf)
 			return object.NewBytes(buf[:n]), nil
 		}},
@@ -225,7 +225,7 @@ func sinkValue(buf *bytes.Buffer, closed *bool) object.Object {
 		"write": &object.Function{Name: "write", Fn: func(a object.CallArgs) (object.Object, error) {
 			chunk := a.Positional[0].(object.Bytes)
 			buf.Write(chunk)
-			return object.Integer(len(chunk)), nil
+			return object.NewInt(int64(len(chunk))), nil
 		}},
 		"close": &object.Function{Name: "close", Fn: func(object.CallArgs) (object.Object, error) {
 			*closed = true
@@ -263,7 +263,7 @@ func TestRoundTrip(t *testing.T) {
 			t.Fatalf("shows as %v", w)
 		}
 		mustInvoke(t, w, "add", args(src))
-		mustInvoke(t, w, "add_data", args("gen/data.txt", "made"), kw("mode", object.Integer(0o600)))
+		mustInvoke(t, w, "add_data", args("gen/data.txt", "made"), kw("mode", object.NewInt(int64(0o600))))
 		mustInvoke(t, w, "close", nil)
 		mustInvoke(t, w, "close", nil)
 
@@ -347,7 +347,7 @@ func TestRefusals(t *testing.T) {
 			`extract() link "lib/up" of "ARCH" points outside "DST": "../../x"`, "lib/up", nil},
 		{"hard link up", []*gotar.Header{{Typeflag: gotar.TypeLink, Name: "hard", Linkname: "../x"}}, nil,
 			`extract() link "hard" of "ARCH" points outside "DST": "../x"`, "hard", nil},
-		{"max_size", []*gotar.Header{file("a", "12345"), file("b", "123456"), file("c", "1")}, []object.KwArg{kw("max_size", object.Integer(10))},
+		{"max_size", []*gotar.Header{file("a", "12345"), file("b", "123456"), file("c", "1")}, []object.KwArg{kw("max_size", object.NewInt(10))},
 			`extract() "ARCH" unpacks to at least 11 bytes, over max_size 10`, "b", []string{"a"}},
 	}
 	for _, c := range cases {
@@ -481,7 +481,7 @@ func TestReaderOrder(t *testing.T) {
 			first, _, _ := it.Next()
 			it.Close()
 			f := mustInvoke(t, r, "open", args(first))
-			if got := mustInvoke(t, f, "read", args(object.Integer(5))); string(got.(object.Bytes)) != "aaaa\n" {
+			if got := mustInvoke(t, f, "read", args(object.NewInt(5))); string(got.(object.Bytes)) != "aaaa\n" {
 				t.Fatalf("read(5) = %v", got)
 			}
 			// A second File continues where the first stopped.

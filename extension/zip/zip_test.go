@@ -227,7 +227,7 @@ func TestRoundTrip(t *testing.T) {
 		t.Fatalf("shows as %v", w)
 	}
 	mustInvoke(t, w, "add", args(src))
-	mustInvoke(t, w, "add_data", args("gen/data.txt", object.NewBytes([]byte("made"))), kw("mode", object.Integer(0o600)))
+	mustInvoke(t, w, "add_data", args("gen/data.txt", object.NewBytes([]byte("made"))), kw("mode", object.NewInt(int64(0o600))))
 	mustInvoke(t, w, "close", nil)
 	mustInvoke(t, w, "close", nil)
 
@@ -305,7 +305,7 @@ func TestRefusals(t *testing.T) {
 			`extract() link "esc" of "ARCH" points outside "DST": "sub/../.."`, "esc", true},
 		{"oversize", []entry{{name: "a.bin", body: "0123456789", raw: true, declared: 4}}, nil,
 			`extract() member "a.bin" of "ARCH" is larger than the 4 bytes it declares`, "a.bin", true},
-		{"max_size", []entry{{name: "a", body: "12345"}, {name: "b", body: "123456"}}, []object.KwArg{kw("max_size", object.Integer(10))},
+		{"max_size", []entry{{name: "a", body: "12345"}, {name: "b", body: "123456"}}, []object.KwArg{kw("max_size", object.NewInt(10))},
 			`extract() "ARCH" unpacks to 11 bytes, over max_size 10`, "*", false},
 	}
 	for _, c := range cases {
@@ -496,7 +496,7 @@ func TestReader(t *testing.T) {
 	wantErr(t, err, object.KeyError, `open() no member "missing" in "`+arch+`"`)
 	_, err = invoke(t, r, "open", args("docs"))
 	wantErr(t, err, object.ValueError, `open() member "docs" is a directory`)
-	_, err = invoke(t, r, "open", args(object.Integer(1)))
+	_, err = invoke(t, r, "open", args(object.NewInt(1)))
 	wantErr(t, err, object.TypeError, "open() argument 'member' must be Member or String, got Int")
 
 	file := mustInvoke(t, r, "open", args("manifest.json"))
@@ -506,7 +506,7 @@ func TestReader(t *testing.T) {
 	if p, _ := file.GetAttr("path"); p != object.Nil {
 		t.Fatalf("member File path = %v", p)
 	}
-	if got := mustInvoke(t, file, "read", args(object.Integer(3))); string(got.(object.Bytes)) != `{"v` {
+	if got := mustInvoke(t, file, "read", args(object.NewInt(3))); string(got.(object.Bytes)) != `{"v` {
 		t.Fatalf("read(3) = %v", got)
 	}
 
@@ -587,9 +587,9 @@ func TestWriterErrors(t *testing.T) {
 	wantErr(t, err, object.ValueError, `add_data() "a.txt" is already in the archive`)
 	_, err = invoke(t, w, "add_data", args("../x", "y"))
 	wantErr(t, err, object.ValueError, `add_data() name "../x" would be unpacked outside its directory`)
-	_, err = invoke(t, w, "add_data", args("m", "y"), kw("mode", object.Integer(0o1000)))
+	_, err = invoke(t, w, "add_data", args("m", "y"), kw("mode", object.NewInt(int64(0o1000))))
 	wantErr(t, err, object.ValueError, "add_data() argument 'mode' must be between 0 and 0o777, got 0o1000")
-	_, err = invoke(t, w, "add_data", args("m", "y"), kw("mode", object.Integer(-1)))
+	_, err = invoke(t, w, "add_data", args("m", "y"), kw("mode", object.NewInt(-1)))
 	wantErr(t, err, object.ValueError, "add_data() argument 'mode' must be between 0 and 0o777, got -0o1")
 	_, err = invoke(t, w, "add", args("."))
 	wantErr(t, err, object.ValueError, `add() "." has no name; pass name=`)

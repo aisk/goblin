@@ -26,7 +26,7 @@ func attr(t *testing.T, v object.Object, name string) object.Object {
 func TestParseParts(t *testing.T) {
 	u := modtest.CallModule(t, Execute, "parse", object.CallArgs{Positional: object.Args{object.String("HTTPS://example.com:8443/a%20b?q=a+b#f%201")}})
 	want := map[string]object.Object{
-		"scheme": object.String("https"), "host": object.String("example.com"), "port": object.Integer(8443),
+		"scheme": object.String("https"), "host": object.String("example.com"), "port": object.NewInt(8443),
 		"path": object.String("/a b"), "query": object.String("q=a+b"), "fragment": object.String("f 1"),
 	}
 	for name, v := range want {
@@ -82,14 +82,14 @@ func TestErrorsCarryText(t *testing.T) {
 func TestQueryRoundTrip(t *testing.T) {
 	d := object.NewDict()
 	d.Set(object.String("q"), object.String("a b&c"))
-	d.Set(object.String("tag"), &object.List{Elements: []object.Object{object.String("x"), object.Integer(2)}})
+	d.Set(object.String("tag"), &object.List{Elements: []object.Object{object.String("x"), object.NewInt(2)}})
 	d.Set(object.String("none"), object.Nil)
 	text, err := callFn("encode_query", d)
 	if err != nil || text != object.String("q=a+b%26c&tag=x&tag=2") {
 		t.Fatalf("encode_query = %v, %v", text, err)
 	}
 	back, err := callFn("decode_query", text)
-	if err != nil || back.(*object.Dict).Size() != object.Integer(2) {
+	if err != nil || back.(*object.Dict).Size() != object.NewInt(2) {
 		t.Fatalf("decode_query = %v, %v", back, err)
 	}
 }
@@ -126,7 +126,7 @@ func TestPortOutOfRange(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if port, _ := u.GetAttr("port"); port != object.Integer(65535) {
+	if port, _ := u.GetAttr("port"); port != object.NewInt(65535) {
 		t.Fatalf("port = %v", port)
 	}
 }

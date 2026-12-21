@@ -16,9 +16,9 @@ import (
 func Execute() (object.Object, error) {
 	return object.NewModule("time", map[string]object.Object{
 		"Time":   timevalue.Type.Function,
-		"MINUTE": object.Integer(60),
-		"HOUR":   object.Integer(3600),
-		"DAY":    object.Integer(86400),
+		"MINUTE": object.NewInt(60),
+		"HOUR":   object.NewInt(3600),
+		"DAY":    object.NewInt(86400),
 	}, object.Funcs{
 		"now":   now,
 		"sleep": sleep,
@@ -95,10 +95,10 @@ func unix(args object.CallArgs) (object.Object, error) {
 	var t stdtime.Time
 	switch v := value.(type) {
 	case object.Integer:
-		if v < minUnix || v > maxUnix {
+		if n := v.Int64(); n < minUnix || n > maxUnix {
 			return nil, errUnixRange(value)
 		}
-		t = stdtime.Unix(int64(v), 0)
+		t = stdtime.Unix(v.Int64(), 0)
 	case object.Float:
 		f := float64(v)
 		if math.IsNaN(f) || f < minUnix || f >= maxUnix+1 {

@@ -73,20 +73,20 @@ func TestStructuralImpls(t *testing.T) {
 		ImplSpec{Protocol: EqProtocol}, ImplSpec{Protocol: OrdProtocol}, ImplSpec{Protocol: HashableProtocol}, ImplSpec{Protocol: ShowProtocol})
 	p := func(x, y Object) *fakeValue { return &fakeValue{typ: point, fields: []Object{x, y}} }
 
-	if eq, err := Equals(p(Integer(1), String("a")), p(Float(1), String("a"))); err != nil || !eq {
+	if eq, err := Equals(p(NewInt(1), String("a")), p(Float(1), String("a"))); err != nil || !eq {
 		t.Fatalf("structural eq = %v, %v", eq, err)
 	}
 	other := sealed(t, "Other", []string{"x", "y"}, ImplSpec{Protocol: EqProtocol})
-	if eq, _ := Equals(p(Integer(1), Integer(2)), &fakeValue{typ: other, fields: []Object{Integer(1), Integer(2)}}); eq {
+	if eq, _ := Equals(p(NewInt(1), NewInt(2)), &fakeValue{typ: other, fields: []Object{NewInt(1), NewInt(2)}}); eq {
 		t.Fatal("values of different types must be unequal")
 	}
-	if lt, err := Less(p(Integer(1), Integer(9)), p(Integer(2), Integer(0))); err != nil || !lt {
+	if lt, err := Less(p(NewInt(1), NewInt(9)), p(NewInt(2), NewInt(0))); err != nil || !lt {
 		t.Fatalf("lexicographic compare = %v, %v", lt, err)
 	}
-	if _, err := Compare(p(&Dict{}, Integer(0)), p(&Dict{}, Integer(0))); err == nil {
+	if _, err := Compare(p(&Dict{}, NewInt(0)), p(&Dict{}, NewInt(0))); err == nil {
 		t.Fatal("comparing Dict fields must fail")
 	}
-	h1, err1 := userHash(p(Integer(1), String("a")))
+	h1, err1 := userHash(p(NewInt(1), String("a")))
 	h2, err2 := userHash(p(Float(1), String("a")))
 	if err1 != nil || err2 != nil || h1 != h2 {
 		t.Fatalf("equal values must hash alike: %d %v, %d %v", h1, err1, h2, err2)
@@ -94,7 +94,7 @@ func TestStructuralImpls(t *testing.T) {
 	if _, err := userHash(p(&List{}, Nil)); err == nil || !errors.Is(err, TypeError) {
 		t.Fatalf("an unhashable field must raise TypeError, got %v", err)
 	}
-	if s, err := userToString(p(String("a"), &List{Elements: []Object{Integer(1)}})); err != nil || s != `Point(x="a", y=[1])` {
+	if s, err := userToString(p(String("a"), &List{Elements: []Object{NewInt(1)}})); err != nil || s != `Point(x="a", y=[1])` {
 		t.Fatalf("structural show = %q, %v", s, err)
 	}
 	if !point.Implements(OrdProtocol) || other.Implements(OrdProtocol) {
@@ -121,8 +121,8 @@ func TestOrdOverCompareEq(t *testing.T) {
 			}),
 		}},
 	)
-	m := &fakeValue{typ: money, fields: []Object{Integer(5)}}
-	if eq, err := Equals(m, Integer(5)); err != nil || !eq {
+	m := &fakeValue{typ: money, fields: []Object{NewInt(5)}}
+	if eq, err := Equals(m, NewInt(5)); err != nil || !eq {
 		t.Fatalf("eq from compare = %v, %v", eq, err)
 	}
 	// compare raises TypeError for nil, which reads as unequal.
@@ -130,7 +130,7 @@ func TestOrdOverCompareEq(t *testing.T) {
 		t.Fatalf("eq against nil = %v, %v", eq, err)
 	}
 	// 10 > m asks m for the mirrored question.
-	if gt, err := Greater(Integer(10), m); err != nil || !gt {
+	if gt, err := Greater(NewInt(10), m); err != nil || !gt {
 		t.Fatalf("reflected ordering = %v, %v", gt, err)
 	}
 	if calls == 0 {
@@ -140,11 +140,11 @@ func TestOrdOverCompareEq(t *testing.T) {
 
 func TestStrictReturnTypes(t *testing.T) {
 	liar := sealed(t, "Liar", nil,
-		ImplSpec{Protocol: EqProtocol, Methods: []ImplMethod{method("eq", 2, func([]Object) (Object, error) { return Integer(1), nil })}},
+		ImplSpec{Protocol: EqProtocol, Methods: []ImplMethod{method("eq", 2, func([]Object) (Object, error) { return NewInt(1), nil })}},
 		ImplSpec{Protocol: ShowProtocol, Methods: []ImplMethod{method("show", 1, func([]Object) (Object, error) { return Nil, nil })}},
 	)
 	v := &fakeValue{typ: liar}
-	_, err := Equals(v, Integer(1))
+	_, err := Equals(v, NewInt(1))
 	if err == nil || err.Error() != "Liar.eq must return Bool, got Int" || !errors.Is(err, TypeError) {
 		t.Fatalf("a wrong eq result must not read as unequal, got %v", err)
 	}
@@ -166,7 +166,7 @@ func TestArithDispatch(t *testing.T) {
 		}},
 		ImplSpec{Protocol: NegProtocol, Methods: []ImplMethod{
 			method("neg", 1, func(args []Object) (Object, error) {
-				return &fakeValue{typ: args[0].(UserValue).UserType(), fields: []Object{-args[0].(UserValue).FieldValues()[0].(Integer)}}, nil
+				return &fakeValue{typ: args[0].(UserValue).UserType(), fields: []Object{NewInt(-intOf(args[0].(UserValue).FieldValues()[0]))}}, nil
 			}),
 		}},
 		ImplSpec{Protocol: MulProtocol, Methods: []ImplMethod{
@@ -174,25 +174,25 @@ func TestArithDispatch(t *testing.T) {
 			method("rmul", 2, func(args []Object) (Object, error) { return String("rmul"), nil }),
 		}},
 	)
-	v := func(x int64) *fakeValue { return &fakeValue{typ: vec, fields: []Object{Integer(x)}} }
+	v := func(x int64) *fakeValue { return &fakeValue{typ: vec, fields: []Object{NewInt(int64(x))}} }
 
-	if sum, err := Add(v(5), v(3)); err != nil || sum.(UserValue).FieldValues()[0] != Integer(8) {
+	if sum, err := Add(v(5), v(3)); err != nil || sum.(UserValue).FieldValues()[0] != NewInt(8) {
 		t.Fatalf("add = %v, %v", sum, err)
 	}
 	// Sub is a protocol of its own: add and neg do not imply it.
 	if _, err := Minus(v(5), v(3)); err == nil || err.Error() != "cannot subtract Vec (add 'impl Sub' to type Vec)" {
 		t.Fatalf("missing sub = %v", err)
 	}
-	if r, err := Multiply(Integer(2), v(1)); err != nil || r != String("rmul") {
+	if r, err := Multiply(NewInt(2), v(1)); err != nil || r != String("rmul") {
 		t.Fatalf("reflected mul = %v, %v", r, err)
 	}
-	if _, err := Divide(v(1), Integer(2)); err == nil || err.Error() != "cannot divide Vec (add 'impl Div' to type Vec)" {
+	if _, err := Divide(v(1), NewInt(2)); err == nil || err.Error() != "cannot divide Vec (add 'impl Div' to type Vec)" {
 		t.Fatalf("missing div = %v", err)
 	}
-	if _, err := Add(Integer(1), v(1)); err == nil || err.Error() != "cannot add Int and Vec" {
+	if _, err := Add(NewInt(1), v(1)); err == nil || err.Error() != "cannot add Int and Vec" {
 		t.Fatalf("missing radd must keep the left error, got %v", err)
 	}
-	if n, err := Negate(v(4)); err != nil || n.(UserValue).FieldValues()[0] != Integer(-4) {
+	if n, err := Negate(v(4)); err != nil || n.(UserValue).FieldValues()[0] != NewInt(-4) {
 		t.Fatalf("negate = %v, %v", n, err)
 	}
 }
@@ -245,7 +245,7 @@ func TestReviewRegressions(t *testing.T) {
 	boom := sealed(t, "Boom", nil, ImplSpec{Protocol: EqProtocol}, ImplSpec{Protocol: OrdProtocol, Methods: []ImplMethod{
 		method("compare", 2, func([]Object) (Object, error) { return nil, NewZeroDivisionError("division by zero") }),
 	}})
-	if _, err := Less(Integer(1), &fakeValue{typ: boom}); err == nil || !errors.Is(err, ZeroDivisionError) {
+	if _, err := Less(NewInt(1), &fakeValue{typ: boom}); err == nil || !errors.Is(err, ZeroDivisionError) {
 		t.Fatalf("right-hand failure = %v", err)
 	}
 }
@@ -270,13 +270,13 @@ func TestOptionalMethods(t *testing.T) {
 		method("get", 2, func(args []Object) (Object, error) { return args[1], nil }),
 	}})
 	v := &fakeValue{typ: readOnly}
-	if got, err := v.Index(Integer(3)); err != nil || got != Integer(3) {
+	if got, err := v.Index(NewInt(3)); err != nil || got != NewInt(3) {
 		t.Fatalf("get = %v, %v", got, err)
 	}
-	if handled, err := userSetIndex(v, Integer(0), Nil); handled || err != nil {
+	if handled, err := userSetIndex(v, NewInt(0), Nil); handled || err != nil {
 		t.Fatalf("set without an impl method = %v, %v", handled, err)
 	}
-	if _, handled, err := userReflected(v, ArithAdd, Integer(1)); handled || err != nil {
+	if _, handled, err := userReflected(v, ArithAdd, NewInt(1)); handled || err != nil {
 		t.Fatalf("radd without an impl = %v, %v", handled, err)
 	}
 }

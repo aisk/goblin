@@ -424,7 +424,7 @@ func exitError(fn, program string, result *Result, detail string) error {
 		message += ": " + detail
 	}
 	return object.NewKindError(ExitError, "%s", message).
-		With("code", object.Integer(result.code)).
+		With("code", object.NewInt(int64(result.code))).
 		With("stdout", result.stdout).
 		With("stderr", result.stderr)
 }

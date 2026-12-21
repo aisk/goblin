@@ -26,7 +26,7 @@ func TestArgParserPath(t *testing.T) {
 			t.Fatalf("Path(%v) = %q, %v", arg, got, err)
 		}
 	}
-	p := NewArgParser("read", CallArgs{Positional: Args{Integer(1)}})
+	p := NewArgParser("read", CallArgs{Positional: Args{NewInt(1)}})
 	p.Path("path")
 	err := p.Finish()
 	if err == nil || err.Error() != "read() argument 'path' must be String or Path, got Int" || !errors.Is(err, TypeError) {
@@ -70,7 +70,7 @@ func TestArgParserData(t *testing.T) {
 		t.Fatal("Data closed the stream it was handed")
 	}
 
-	p := NewArgParser("decode", CallArgs{Positional: Args{Integer(1)}})
+	p := NewArgParser("decode", CallArgs{Positional: Args{NewInt(1)}})
 	p.Data("data")
 	if err := p.Finish(); err == nil || err.Error() != "decode() argument 'data' must be String, Bytes or have a read(size) method, got Int" {
 		t.Fatalf("Data(1) error = %v", err)

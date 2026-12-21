@@ -20,28 +20,28 @@ func callMethod(t *testing.T, obj Object, name string, args CallArgs) Object {
 }
 
 func TestListMethodsUseNamedAndDefaultArguments(t *testing.T) {
-	list := &List{Elements: []Object{Integer(1), Integer(2), Integer(2), Integer(3)}}
+	list := &List{Elements: []Object{NewInt(1), NewInt(2), NewInt(2), NewInt(3)}}
 
-	if got := callMethod(t, list, "index", CallArgs{Keyword: Kwargs{{Name: "value", Value: Integer(2)}, {Name: "start", Value: Integer(2)}}}); got != Integer(2) {
+	if got := callMethod(t, list, "index", CallArgs{Keyword: Kwargs{{Name: "value", Value: NewInt(2)}, {Name: "start", Value: NewInt(2)}}}); got != NewInt(2) {
 		t.Fatalf("index = %v, want 2", got)
 	}
-	if got := callMethod(t, list, "count", CallArgs{Positional: Args{Integer(2)}}); got != Integer(2) {
+	if got := callMethod(t, list, "count", CallArgs{Positional: Args{NewInt(2)}}); got != NewInt(2) {
 		t.Fatalf("count = %v, want 2", got)
 	}
-	if got := callMethod(t, list, "pop", CallArgs{}); got != Integer(3) {
+	if got := callMethod(t, list, "pop", CallArgs{}); got != NewInt(3) {
 		t.Fatalf("pop() = %v, want 3", got)
 	}
-	if got := callMethod(t, list, "pop", CallArgs{Keyword: Kwargs{{Name: "index", Value: Integer(-2)}}}); got != Integer(2) {
+	if got := callMethod(t, list, "pop", CallArgs{Keyword: Kwargs{{Name: "index", Value: NewInt(-2)}}}); got != NewInt(2) {
 		t.Fatalf("pop(index=-2) = %v, want 2", got)
 	}
 }
 
 func TestListFirstAndLastDoNotMutate(t *testing.T) {
-	list := &List{Elements: []Object{Integer(1), Integer(2), Integer(3)}}
-	if got, err := list.GetAttr("first"); err != nil || got != Integer(1) {
+	list := &List{Elements: []Object{NewInt(1), NewInt(2), NewInt(3)}}
+	if got, err := list.GetAttr("first"); err != nil || got != NewInt(1) {
 		t.Fatalf("first = %v, %v, want 1", got, err)
 	}
-	if got, err := list.GetAttr("last"); err != nil || got != Integer(3) {
+	if got, err := list.GetAttr("last"); err != nil || got != NewInt(3) {
 		t.Fatalf("last = %v, want 3", got)
 	}
 	if len(list.Elements) != 3 {
@@ -51,11 +51,11 @@ func TestListFirstAndLastDoNotMutate(t *testing.T) {
 
 func TestChanSendAcceptsValueByKeyword(t *testing.T) {
 	channel := NewChan(1)
-	callMethod(t, channel, "send", CallArgs{Keyword: Kwargs{{Name: "value", Value: Integer(1)}}})
-	if got := callMethod(t, channel, "receive", CallArgs{}); got != Integer(1) {
+	callMethod(t, channel, "send", CallArgs{Keyword: Kwargs{{Name: "value", Value: NewInt(1)}}})
+	if got := callMethod(t, channel, "receive", CallArgs{}); got != NewInt(1) {
 		t.Fatalf("recv = %v, want 1", got)
 	}
-	if _, err := Call(mustAttr(t, channel, "send"), CallArgs{Keyword: Kwargs{{Name: "bogus", Value: Integer(1)}}}); err == nil {
+	if _, err := Call(mustAttr(t, channel, "send"), CallArgs{Keyword: Kwargs{{Name: "bogus", Value: NewInt(1)}}}); err == nil {
 		t.Fatal("send(bogus=...) should reject an unknown keyword argument")
 	}
 }
@@ -70,15 +70,15 @@ func mustAttr(t *testing.T, obj Object, name string) Object {
 }
 
 func TestListMutationMethods(t *testing.T) {
-	list := &List{Elements: []Object{Integer(1), Integer(3)}}
-	callMethod(t, list, "insert", CallArgs{Keyword: Kwargs{{Name: "index", Value: Integer(1)}, {Name: "value", Value: Integer(2)}}})
+	list := &List{Elements: []Object{NewInt(1), NewInt(3)}}
+	callMethod(t, list, "insert", CallArgs{Keyword: Kwargs{{Name: "index", Value: NewInt(1)}, {Name: "value", Value: NewInt(2)}}})
 	if list.String() != "[1, 2, 3]" {
 		t.Fatalf("insert result = %s", list)
 	}
-	if got := callMethod(t, list, "remove", CallArgs{Positional: Args{Integer(2)}}); got != list {
+	if got := callMethod(t, list, "remove", CallArgs{Positional: Args{NewInt(2)}}); got != list {
 		t.Fatalf("remove = %v, want the list", got)
 	}
-	if got := callMethod(t, list, "remove", CallArgs{Positional: Args{Integer(9)}}); got != list || len(list.Elements) != 2 {
+	if got := callMethod(t, list, "remove", CallArgs{Positional: Args{NewInt(9)}}); got != list || len(list.Elements) != 2 {
 		t.Fatalf("remove of a missing value = %v", got)
 	}
 	copyObj := callMethod(t, list, "copy", CallArgs{}).(*List)
@@ -90,21 +90,21 @@ func TestListMutationMethods(t *testing.T) {
 
 func TestDictQueryMutationAndDefaults(t *testing.T) {
 	dict := NewDict()
-	dict.Set(String("a"), Integer(1))
+	dict.Set(String("a"), NewInt(1))
 
-	if got := callMethod(t, dict, "get", CallArgs{Keyword: Kwargs{{Name: "key", Value: String("missing")}, {Name: "default", Value: Integer(9)}}}); got != Integer(9) {
+	if got := callMethod(t, dict, "get", CallArgs{Keyword: Kwargs{{Name: "key", Value: String("missing")}, {Name: "default", Value: NewInt(9)}}}); got != NewInt(9) {
 		t.Fatalf("get default = %v, want 9", got)
 	}
-	if got := callMethod(t, dict, "get_or_set", CallArgs{Positional: Args{String("b"), Integer(2)}}); got != Integer(2) {
+	if got := callMethod(t, dict, "get_or_set", CallArgs{Positional: Args{String("b"), NewInt(2)}}); got != NewInt(2) {
 		t.Fatalf("get_or_set = %v, want 2", got)
 	}
-	if got := callMethod(t, dict, "get_or_set", CallArgs{Positional: Args{String("b"), Integer(3)}}); got != Integer(2) {
+	if got := callMethod(t, dict, "get_or_set", CallArgs{Positional: Args{String("b"), NewInt(3)}}); got != NewInt(2) {
 		t.Fatalf("get_or_set of a present key = %v, want 2", got)
 	}
 	if _, err := Call(mustAttr(t, dict, "get_or_set"), CallArgs{Positional: Args{String("c")}}); err == nil {
 		t.Fatal("get_or_set without a default should fail")
 	}
-	if got := callMethod(t, dict, "pop", CallArgs{Keyword: Kwargs{{Name: "key", Value: String("b")}}}); got != Integer(2) {
+	if got := callMethod(t, dict, "pop", CallArgs{Keyword: Kwargs{{Name: "key", Value: String("b")}}}); got != NewInt(2) {
 		t.Fatalf("pop = %v, want 2", got)
 	}
 	if got := callMethod(t, dict, "contains", CallArgs{Positional: Args{String("b")}}); got != False {
@@ -129,7 +129,7 @@ func TestConstructorsAcceptNamedDefaultArguments(t *testing.T) {
 		want string
 	}{
 		{IntConstructorFn, CallArgs{Keyword: Kwargs{{Name: "value", Value: String("12")}}}, "12"},
-		{FloatConstructorFn, CallArgs{Keyword: Kwargs{{Name: "value", Value: Integer(2)}}}, "2.0"},
+		{FloatConstructorFn, CallArgs{Keyword: Kwargs{{Name: "value", Value: NewInt(2)}}}, "2.0"},
 		{BoolConstructorFn, CallArgs{Keyword: Kwargs{{Name: "value", Value: String("")}}}, "false"},
 		{ListConstructorFn, CallArgs{Keyword: Kwargs{{Name: "iterable", Value: String("ab")}}}, `["a", "b"]`},
 	}
@@ -171,11 +171,11 @@ func TestListConstructorDistinguishesOmittedAndExplicitNil(t *testing.T) {
 }
 
 func TestListFunctionalMethods(t *testing.T) {
-	list := &List{Elements: []Object{Integer(1), Integer(2), Integer(3), Integer(4)}}
+	list := &List{Elements: []Object{NewInt(1), NewInt(2), NewInt(3), NewInt(4)}}
 
 	// map
 	gotMap := callMethod(t, list, "map", CallArgs{Positional: Args{&Function{Fn: func(args CallArgs) (Object, error) {
-		return args.Positional[0].(Integer) * 2, nil
+		return NewInt(intOf(args.Positional[0]) * 2), nil
 	}}}})
 	if inspect(gotMap) != "[2, 4, 6, 8]" {
 		t.Fatalf("map result = %s", gotMap)
@@ -183,7 +183,7 @@ func TestListFunctionalMethods(t *testing.T) {
 
 	// filter
 	gotFilter := callMethod(t, list, "filter", CallArgs{Positional: Args{&Function{Fn: func(args CallArgs) (Object, error) {
-		return Bool(args.Positional[0].(Integer)%2 == 0), nil
+		return Bool(intOf(args.Positional[0])%2 == 0), nil
 	}}}})
 	if inspect(gotFilter) != "[2, 4]" {
 		t.Fatalf("filter result = %s", gotFilter)
@@ -191,20 +191,20 @@ func TestListFunctionalMethods(t *testing.T) {
 
 	// reduce
 	gotReduce := callMethod(t, list, "reduce", CallArgs{Positional: Args{&Function{Fn: func(args CallArgs) (Object, error) {
-		return args.Positional[0].(Integer) + args.Positional[1].(Integer), nil
+		return NewInt(intOf(args.Positional[0]) + intOf(args.Positional[1])), nil
 	}}}})
-	if gotReduce != Integer(10) {
+	if gotReduce != NewInt(10) {
 		t.Fatalf("reduce result = %v, want 10", gotReduce)
 	}
 
 	// reduce with initial
 	gotReduceInitial := callMethod(t, list, "reduce", CallArgs{
 		Positional: Args{&Function{Fn: func(args CallArgs) (Object, error) {
-			return args.Positional[0].(Integer) + args.Positional[1].(Integer), nil
+			return NewInt(intOf(args.Positional[0]) + intOf(args.Positional[1])), nil
 		}}},
-		Keyword: Kwargs{{Name: "initial", Value: Integer(10)}},
+		Keyword: Kwargs{{Name: "initial", Value: NewInt(10)}},
 	})
-	if gotReduceInitial != Integer(20) {
+	if gotReduceInitial != NewInt(20) {
 		t.Fatalf("reduce with initial result = %v, want 20", gotReduceInitial)
 	}
 
@@ -212,33 +212,33 @@ func TestListFunctionalMethods(t *testing.T) {
 	gotReduceInitialPos := callMethod(t, list, "reduce", CallArgs{
 		Positional: Args{
 			&Function{Fn: func(args CallArgs) (Object, error) {
-				return args.Positional[0].(Integer) + args.Positional[1].(Integer), nil
+				return NewInt(intOf(args.Positional[0]) + intOf(args.Positional[1])), nil
 			}},
-			Integer(10),
+			NewInt(10),
 		},
 	})
-	if gotReduceInitialPos != Integer(20) {
+	if gotReduceInitialPos != NewInt(20) {
 		t.Fatalf("reduce with positional initial result = %v, want 20", gotReduceInitialPos)
 	}
 
 	// find
 	gotFind := callMethod(t, list, "find", CallArgs{Positional: Args{&Function{Fn: func(args CallArgs) (Object, error) {
-		return Bool(args.Positional[0].(Integer) > 2), nil
+		return Bool(intOf(args.Positional[0]) > 2), nil
 	}}}})
-	if gotFind != Integer(3) {
+	if gotFind != NewInt(3) {
 		t.Fatalf("find result = %v, want 3", gotFind)
 	}
 
 	// any
 	if got := callMethod(t, list, "any", CallArgs{Positional: Args{&Function{Fn: func(args CallArgs) (Object, error) {
-		return Bool(args.Positional[0].(Integer) > 3), nil
+		return Bool(intOf(args.Positional[0]) > 3), nil
 	}}}}); got != True {
 		t.Fatalf("any result = %v, want true", got)
 	}
 
 	// all
 	if got := callMethod(t, list, "all", CallArgs{Positional: Args{&Function{Fn: func(args CallArgs) (Object, error) {
-		return Bool(args.Positional[0].(Integer) > 0), nil
+		return Bool(intOf(args.Positional[0]) > 0), nil
 	}}}}); got != True {
 		t.Fatalf("all result = %v, want true", got)
 	}
@@ -253,7 +253,7 @@ func TestListFunctionalMethods(t *testing.T) {
 }
 
 func TestListSort(t *testing.T) {
-	list := &List{Elements: []Object{Integer(3), Integer(1), Integer(4), Integer(2)}}
+	list := &List{Elements: []Object{NewInt(3), NewInt(1), NewInt(4), NewInt(2)}}
 	callMethod(t, list, "sort", CallArgs{})
 	if list.String() != "[1, 2, 3, 4]" {
 		t.Fatalf("sort result = %s", list)
@@ -269,9 +269,9 @@ func TestListSort(t *testing.T) {
 
 	// descending keeps equal elements in their original order
 	pairs := &List{Elements: []Object{
-		&List{Elements: []Object{Integer(1), String("a")}},
-		&List{Elements: []Object{Integer(2), String("b")}},
-		&List{Elements: []Object{Integer(1), String("c")}},
+		&List{Elements: []Object{NewInt(1), String("a")}},
+		&List{Elements: []Object{NewInt(2), String("b")}},
+		&List{Elements: []Object{NewInt(1), String("c")}},
 	}}
 	callMethod(t, pairs, "sort", CallArgs{Keyword: Kwargs{
 		{Name: "key", Value: &Function{Fn: func(args CallArgs) (Object, error) {
@@ -282,21 +282,21 @@ func TestListSort(t *testing.T) {
 	if pairs.String() != `[[2, "b"], [1, "a"], [1, "c"]]` {
 		t.Fatalf("stable descending sort result = %s", pairs)
 	}
-	if _, err := Call(mustAttr(t, list, "sort"), CallArgs{Keyword: Kwargs{{Name: "descending", Value: Integer(1)}}}); err == nil || err.Error() != "sort() argument 'descending' must be Bool, got Int" {
+	if _, err := Call(mustAttr(t, list, "sort"), CallArgs{Keyword: Kwargs{{Name: "descending", Value: NewInt(1)}}}); err == nil || err.Error() != "sort() argument 'descending' must be Bool, got Int" {
 		t.Fatalf("sort(descending=1) error = %v", err)
 	}
 
 	// sort with key
 	list2 := &List{Elements: []Object{
-		&List{Elements: []Object{Integer(2), String("b")}},
-		&List{Elements: []Object{Integer(1), String("a")}},
+		&List{Elements: []Object{NewInt(2), String("b")}},
+		&List{Elements: []Object{NewInt(1), String("a")}},
 	}}
 	callMethod(t, list2, "sort", CallArgs{Keyword: Kwargs{
 		{Name: "key", Value: &Function{Fn: func(args CallArgs) (Object, error) {
 			return args.Positional[0].(*List).Elements[0], nil
 		}}},
 	}})
-	if list2.Elements[0].(*List).Elements[0] != Integer(1) {
+	if list2.Elements[0].(*List).Elements[0] != NewInt(1) {
 		t.Fatalf("sort with key result = %s", list2)
 	}
 }
@@ -307,7 +307,7 @@ func TestDictKeysOfDifferentTypesStayDistinct(t *testing.T) {
 		key   Object
 		value Object
 	}{
-		{Integer(1), String("int")},
+		{NewInt(1), String("int")},
 		{String("1"), String("str")},
 		{Float(1.5), String("float")},
 		{True, String("bool")},
@@ -321,7 +321,7 @@ func TestDictKeysOfDifferentTypesStayDistinct(t *testing.T) {
 	if dict.Len() != 6 {
 		t.Fatalf("expected 6 distinct entries, got %d", dict.Len())
 	}
-	if v, ok, err := dict.Get(Integer(1)); err != nil || !ok || v != String("int") {
+	if v, ok, err := dict.Get(NewInt(1)); err != nil || !ok || v != String("int") {
 		t.Fatalf("Get(1) = %v, %v, %v; want \"int\"", v, ok, err)
 	}
 	if v, ok, err := dict.Get(String("1")); err != nil || !ok || v != String("str") {
@@ -332,11 +332,11 @@ func TestDictKeysOfDifferentTypesStayDistinct(t *testing.T) {
 func TestDictNumericKeysUnifyLikeEquals(t *testing.T) {
 	dict := NewDict()
 	dict.Set(Float(1.0), String("float"))
-	dict.Set(Integer(1), String("int"))
+	dict.Set(NewInt(1), String("int"))
 	if dict.Len() != 1 {
 		t.Fatalf("1 and 1.0 should be one key, got %d entries", dict.Len())
 	}
-	if v, ok, err := dict.Get(Integer(1)); err != nil || !ok || v != String("int") {
+	if v, ok, err := dict.Get(NewInt(1)); err != nil || !ok || v != String("int") {
 		t.Fatalf("Get(1) = %v, %v, %v; want \"int\"", v, ok, err)
 	}
 	if entries := dict.Entries(); entries[0].Key != Float(1.0) {
@@ -344,8 +344,8 @@ func TestDictNumericKeysUnifyLikeEquals(t *testing.T) {
 	}
 
 	negZero := NewDict()
-	negZero.Set(Float(math.Copysign(0, -1)), Integer(1))
-	if _, ok, err := negZero.Get(Integer(0)); err != nil || !ok {
+	negZero.Set(Float(math.Copysign(0, -1)), NewInt(1))
+	if _, ok, err := negZero.Get(NewInt(0)); err != nil || !ok {
 		t.Fatal("0 should find the -0.0 key")
 	}
 }
@@ -368,7 +368,7 @@ func TestDictNaNKeyFindsItself(t *testing.T) {
 func TestDictHashCollisionKeepsKeysDistinct(t *testing.T) {
 	// MaxInt64 and MaxInt64-1 round to the same float64, so they share a
 	// hash but remain unequal keys living in one bucket.
-	a, b := Integer(math.MaxInt64), Integer(math.MaxInt64-1)
+	a, b := NewInt(int64(math.MaxInt64)), NewInt(int64(math.MaxInt64-1))
 	dict := NewDict()
 	dict.Set(a, String("a"))
 	dict.Set(b, String("b"))
@@ -388,7 +388,7 @@ func TestDictHashCollisionKeepsKeysDistinct(t *testing.T) {
 
 func TestDictUnhashableKey(t *testing.T) {
 	dict := NewDict()
-	if err := dict.Set(&List{}, Integer(1)); err == nil {
+	if err := dict.Set(&List{}, NewInt(1)); err == nil {
 		t.Fatal("Set with a list key should fail")
 	}
 	if _, _, err := dict.Get(&List{}); err == nil {
@@ -421,7 +421,7 @@ func TestConversionErrorsPropagate(t *testing.T) {
 		t.Fatal("join() should propagate a failing ToString")
 	}
 
-	filterable := &List{Elements: []Object{Integer(3)}}
+	filterable := &List{Elements: []Object{NewInt(3)}}
 	fn := &Function{Fn: func(CallArgs) (Object, error) { return obj, nil }}
 	if _, err := filterable.filterMethod(CallArgs{Positional: Args{fn}}); err == nil {
 		t.Fatal("filter() should propagate a failing ToBool")
@@ -429,10 +429,10 @@ func TestConversionErrorsPropagate(t *testing.T) {
 }
 
 func TestIndexIntMatchesBoxedIndexing(t *testing.T) {
-	list := &List{Elements: []Object{Integer(10), Integer(20)}}
+	list := &List{Elements: []Object{NewInt(10), NewInt(20)}}
 
 	got, err := IndexInt(list, 1)
-	if err != nil || got != Integer(20) {
+	if err != nil || got != NewInt(20) {
 		t.Fatalf("IndexInt(list, 1) = %v, %v", got, err)
 	}
 	if err := SetIndexInt(list, 0, String("x")); err != nil || list.Elements[0] != String("x") {
@@ -442,31 +442,31 @@ func TestIndexIntMatchesBoxedIndexing(t *testing.T) {
 	// Out-of-range and non-list receivers must report exactly what the boxed
 	// path reports, since the transpiler picks between the two statically.
 	_, fast := IndexInt(list, 5)
-	_, slow := list.Index(Integer(5))
+	_, slow := list.Index(NewInt(5))
 	if fast == nil || fast.Error() != slow.Error() {
 		t.Fatalf("out-of-range mismatch: %v vs %v", fast, slow)
 	}
 	fast = SetIndexInt(list, -3, Nil)
-	_, slow = list.SetIndex(Integer(-3), Nil)
+	_, slow = list.SetIndex(NewInt(-3), Nil)
 	if fast == nil || fast.Error() != slow.Error() {
 		t.Fatalf("out-of-range set mismatch: %v vs %v", fast, slow)
 	}
 	// A negative index leaves the fast path but still counts from the end.
 	got, err = IndexInt(list, -1)
-	if err != nil || got != Integer(20) {
+	if err != nil || got != NewInt(20) {
 		t.Fatalf("IndexInt(list, -1) = %v, %v", got, err)
 	}
 	if err := SetIndexInt(list, -2, String("y")); err != nil || list.Elements[0] != String("y") {
 		t.Fatalf("SetIndexInt(list, -2) did not store: %v, %v", list.Elements[0], err)
 	}
 	dict := NewDict()
-	dict.Set(Integer(1), String("one"))
+	dict.Set(NewInt(1), String("one"))
 	got, err = IndexInt(dict, 1)
 	if err != nil || got != String("one") {
 		t.Fatalf("IndexInt(dict, 1) = %v, %v", got, err)
 	}
-	fast = SetIndexInt(Integer(1), 0, Nil)
-	slow = SetIndex(Integer(1), Integer(0), Nil)
+	fast = SetIndexInt(NewInt(1), 0, Nil)
+	slow = SetIndex(NewInt(1), NewInt(0), Nil)
 	if fast == nil || fast.Error() != slow.Error() {
 		t.Fatalf("unsupported receiver mismatch: %v vs %v", fast, slow)
 	}

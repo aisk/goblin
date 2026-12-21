@@ -44,7 +44,7 @@ func (f *FileInfo) ToString() (string, error) { return f.String(), nil }
 func (f *FileInfo) GetAttr(name string) (object.Object, error) {
 	switch name {
 	case "size":
-		return object.Integer(f.info.Size()), nil
+		return object.NewInt(f.info.Size()), nil
 	case "modified_at":
 		return timevalue.NewTime(f.info.ModTime()), nil
 	case "is_file":
@@ -54,7 +54,7 @@ func (f *FileInfo) GetAttr(name string) (object.Object, error) {
 	case "is_symlink":
 		return object.Bool(f.symlink), nil
 	case "mode":
-		return object.Integer(f.info.Mode().Perm()), nil
+		return object.NewInt(int64(f.info.Mode().Perm())), nil
 	}
 	return nil, object.NewAttributeError("FileInfo has no attribute '%s'", name)
 }

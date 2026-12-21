@@ -41,7 +41,7 @@ func (p *plainObj) Compare(other Object) (int, error) {
 func (p *plainObj) Equals(Object) (bool, error) { return false, nil }
 
 func TestEquals(t *testing.T) {
-	shared := &List{Elements: []Object{Integer(1)}}
+	shared := &List{Elements: []Object{NewInt(1)}}
 	proto := &cmpObj{}
 	plain := &plainObj{}
 
@@ -50,24 +50,24 @@ func TestEquals(t *testing.T) {
 		a, b Object
 		want bool
 	}{
-		{"int/int equal", Integer(1), Integer(1), true},
-		{"int/int unequal", Integer(1), Integer(2), false},
-		{"int/float cross", Integer(1), Float(1.0), true},
-		{"float/int cross", Float(2.5), Integer(2), false},
+		{"int/int equal", NewInt(1), NewInt(1), true},
+		{"int/int unequal", NewInt(1), NewInt(2), false},
+		{"int/float cross", NewInt(1), Float(1.0), true},
+		{"float/int cross", Float(2.5), NewInt(2), false},
 		{"nan not equal to itself", Float(math.NaN()), Float(math.NaN()), false},
 		{"string equal", String("a"), String("a"), true},
 		{"bool unequal", True, False, false},
 		{"nil equals nil", Nil, Nil, true},
-		{"nil vs int", Nil, Integer(0), false},
-		{"int vs string never equal", Integer(1), String("1"), false},
-		{"list structural", &List{Elements: []Object{Integer(1), String("x")}}, &List{Elements: []Object{Integer(1), String("x")}}, true},
-		{"list nested", &List{Elements: []Object{shared}}, &List{Elements: []Object{&List{Elements: []Object{Integer(1)}}}}, true},
-		{"list length mismatch", &List{Elements: []Object{Integer(1)}}, &List{Elements: []Object{}}, false},
-		{"list vs int", &List{Elements: []Object{}}, Integer(0), false},
+		{"nil vs int", Nil, NewInt(0), false},
+		{"int vs string never equal", NewInt(1), String("1"), false},
+		{"list structural", &List{Elements: []Object{NewInt(1), String("x")}}, &List{Elements: []Object{NewInt(1), String("x")}}, true},
+		{"list nested", &List{Elements: []Object{shared}}, &List{Elements: []Object{&List{Elements: []Object{NewInt(1)}}}}, true},
+		{"list length mismatch", &List{Elements: []Object{NewInt(1)}}, &List{Elements: []Object{}}, false},
+		{"list vs int", &List{Elements: []Object{}}, NewInt(0), false},
 		{"bytes structural via Compare", Bytes("ab"), Bytes("ab"), true},
 		{"bytes unequal", Bytes("ab"), Bytes("ac"), false},
-		{"cmp dispatch lhs", proto, Integer(42), true},
-		{"cmp dispatch rhs (reflected)", Integer(42), proto, true},
+		{"cmp dispatch lhs", proto, NewInt(42), true},
+		{"cmp dispatch rhs (reflected)", NewInt(42), proto, true},
 		{"no cmp: identity", plain, plain, true},
 		{"no cmp: distinct", plain, &plainObj{}, false},
 	}
@@ -88,13 +88,13 @@ func TestEquals(t *testing.T) {
 
 func TestEqualsDict(t *testing.T) {
 	d1 := NewDict()
-	d1.Set(String("k"), Integer(1))
+	d1.Set(String("k"), NewInt(1))
 	d2 := NewDict()
-	d2.Set(String("k"), Integer(1))
+	d2.Set(String("k"), NewInt(1))
 	if eq, err := Equals(d1, d2); err != nil || !eq {
 		t.Fatal("dicts with equal entries should be equal")
 	}
-	d2.Set(String("k"), Integer(2))
+	d2.Set(String("k"), NewInt(2))
 	if eq, err := Equals(d1, d2); err != nil || eq {
 		t.Fatal("dicts with different values should not be equal")
 	}
@@ -142,13 +142,13 @@ func TestEqualsTreatsTypeErrorAsUnequal(t *testing.T) {
 			t.Errorf("Equals(obj, %s) = true, want false", inspect(other))
 		}
 	}
-	if eq, err := Equals(obj, Integer(1)); err != nil || !eq {
+	if eq, err := Equals(obj, NewInt(1)); err != nil || !eq {
 		t.Errorf("Equals(obj, 1) = %v, %v; want true", eq, err)
 	}
 }
 
 func TestEqualsPropagatesComparisonFailure(t *testing.T) {
-	for _, pair := range [][2]Object{{&raisingCmp{}, Integer(1)}, {Integer(1), &raisingCmp{}}} {
+	for _, pair := range [][2]Object{{&raisingCmp{}, NewInt(1)}, {NewInt(1), &raisingCmp{}}} {
 		if _, err := Equals(pair[0], pair[1]); !errors.Is(err, ValueError) {
 			t.Errorf("Equals(%s, %s) error = %v, want ValueError", inspect(pair[0]), inspect(pair[1]), err)
 		}
@@ -172,7 +172,7 @@ func eqType(t *testing.T, name string, calls *int, answer Object, err error) *Us
 func TestEqualsNilNeverReachesEq(t *testing.T) {
 	calls := 0
 	money := eqType(t, "Money", &calls, nil, NewAttributeError("Nil has no attribute 'amount'"))
-	m := &fakeValue{typ: money, fields: []Object{Integer(5)}}
+	m := &fakeValue{typ: money, fields: []Object{NewInt(5)}}
 	for _, pair := range [][2]Object{{m, Nil}, {Nil, m}} {
 		if eq, err := Equals(pair[0], pair[1]); err != nil || eq {
 			t.Errorf("Equals(%s, %s) = %v, %v; want false", inspect(pair[0]), inspect(pair[1]), eq, err)
@@ -182,15 +182,15 @@ func TestEqualsNilNeverReachesEq(t *testing.T) {
 		}
 	}
 	l := &List{Elements: []Object{m, Nil}}
-	if r, err := CallMethod(l, "index", CallArgs{Positional: Args{Nil}}); err != nil || r != Integer(1) {
+	if r, err := CallMethod(l, "index", CallArgs{Positional: Args{Nil}}); err != nil || r != NewInt(1) {
 		t.Errorf("index(nil) = %v, %v", r, err)
 	}
-	if r, err := CallMethod(l, "count", CallArgs{Positional: Args{Nil}}); err != nil || r != Integer(1) {
+	if r, err := CallMethod(l, "count", CallArgs{Positional: Args{Nil}}); err != nil || r != NewInt(1) {
 		t.Errorf("count(nil) = %v, %v", r, err)
 	}
 	d := NewDict()
-	d.Set(Nil, Integer(1))
-	if r, err := d.Index(Nil); err != nil || r != Integer(1) {
+	d.Set(Nil, NewInt(1))
+	if r, err := d.Index(Nil); err != nil || r != NewInt(1) {
 		t.Errorf("d[nil] = %v, %v", r, err)
 	}
 	if calls != 0 {
@@ -209,7 +209,7 @@ func TestEqualsLeftDecides(t *testing.T) {
 	plain := sealed(t, "Plain", []string{"v"})
 	boomCalls := 0
 	boom := eqType(t, "Boom", &boomCalls, nil, NewZeroDivisionError("division by zero"))
-	v := func(typ *UserType) *fakeValue { return &fakeValue{typ: typ, fields: []Object{Integer(1)}} }
+	v := func(typ *UserType) *fakeValue { return &fakeValue{typ: typ, fields: []Object{NewInt(1)}} }
 
 	n := v(never)
 	cases := []struct {
@@ -224,8 +224,8 @@ func TestEqualsLeftDecides(t *testing.T) {
 		{"left without impl Eq asks right", v(plain), v(always), true},
 		{"left TypeError asks right", v(picky), v(always), true},
 		{"left TypeError, right without Eq", v(picky), v(plain), false},
-		{"built-in left asks right", Integer(1), v(always), true},
-		{"user left against built-in", v(never), Integer(1), false},
+		{"built-in left asks right", NewInt(1), v(always), true},
+		{"user left against built-in", v(never), NewInt(1), false},
 		{"plain is only itself", v(plain), v(plain), false},
 	}
 	for _, c := range cases {

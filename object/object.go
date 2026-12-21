@@ -171,7 +171,7 @@ func IndexInt(obj Object, i int64) (Object, error) {
 	if l, ok := obj.(*List); ok && i >= 0 && i < int64(len(l.Elements)) {
 		return l.Elements[i], nil
 	}
-	return obj.Index(Integer(i))
+	return obj.Index(NewInt(i))
 }
 
 // SetIndexInt performs `obj[i] = value` for a native integer index, with the
@@ -181,7 +181,7 @@ func SetIndexInt(obj Object, i int64, value Object) error {
 		l.Elements[i] = value
 		return nil
 	}
-	return SetIndex(obj, Integer(i), value)
+	return SetIndex(obj, NewInt(i), value)
 }
 
 // SetAttr performs a member assignment.

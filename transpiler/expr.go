@@ -19,7 +19,7 @@ func transpileObject(obj object.Object) (*jen.Statement, error) {
 	case object.Unit:
 		return jen.Qual(pathObject, "Nil"), nil
 	case object.Integer:
-		i := jen.Qual(pathObject, "Integer").Call(jen.Lit(int64(v)))
+		i := jen.Qual(pathObject, "NewInt").Call(jen.Lit(v.Int64()))
 		return i, nil
 	case object.Float:
 		f := jen.Qual(pathObject, "Float").Call(jen.Lit(float64(v)))

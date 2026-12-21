@@ -47,11 +47,11 @@ func (m *Match) ToString() (string, error) { return m.String(), nil }
 
 // position converts a byte offset into the searched text to a character
 // position.
-func (m *Match) position(offset int) object.Integer {
+func (m *Match) position(offset int) object.Object {
 	if m.ascii {
-		return object.Integer(offset)
+		return object.NewInt(int64(offset))
 	}
-	return object.Integer(utf8.RuneCountInString(m.source[:offset]))
+	return object.NewInt(int64(utf8.RuneCountInString(m.source[:offset])))
 }
 
 func (m *Match) participated(index int) bool {
@@ -70,11 +70,11 @@ func (m *Match) substring(index int) string {
 func (m *Match) groupIndex(method string, key object.Object) (int, error) {
 	switch value := key.(type) {
 	case object.Integer:
-		if value >= 0 && int(value) < len(m.indices)/2 {
-			if !m.participated(int(value)) {
+		if n := value.Int64(); n >= 0 && n < int64(len(m.indices)/2) {
+			if !m.participated(int(n)) {
 				return -1, nil
 			}
-			return int(value), nil
+			return int(n), nil
 		}
 	case object.String:
 		found, index := false, -1

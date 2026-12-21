@@ -15,7 +15,7 @@ var members = []struct {
 	value Object
 	names []string
 }{
-	{Integer(1), []string{"to_char"}},
+	{NewInt(1), []string{"to_char"}},
 	{Float(1), nil},
 	{True, nil},
 	{Nil, nil},
@@ -145,13 +145,13 @@ var calls = []struct {
 	want   outcome
 }{
 	// Int
-	{func() Object { return Integer(97) }, "to_char", CallArgs{}, val(`"a"`)},
-	{func() Object { return Integer(0x1F600) }, "to_char", CallArgs{}, val(`"😀"`)},
-	{func() Object { return Integer(0x10FFFF) }, "to_char", CallArgs{}, val(`"\U0010ffff"`)},
-	{func() Object { return Integer(-1) }, "to_char", CallArgs{}, fails(ValueError, "to_char() code point out of range: -1")},
-	{func() Object { return Integer(0x110000) }, "to_char", CallArgs{}, fails(ValueError, "to_char() code point out of range: 1114112")},
-	{func() Object { return Integer(0xD800) }, "to_char", CallArgs{}, fails(ValueError, "to_char() code point 55296 is not a Unicode scalar value")},
-	{func() Object { return Integer(65) }, "to_char", pos(Integer(1)), fails(TypeError, "to_char() takes 0 positional arguments, got 1")},
+	{func() Object { return NewInt(97) }, "to_char", CallArgs{}, val(`"a"`)},
+	{func() Object { return NewInt(int64(0x1F600)) }, "to_char", CallArgs{}, val(`"😀"`)},
+	{func() Object { return NewInt(int64(0x10FFFF)) }, "to_char", CallArgs{}, val(`"\U0010ffff"`)},
+	{func() Object { return NewInt(-1) }, "to_char", CallArgs{}, fails(ValueError, "to_char() code point out of range: -1")},
+	{func() Object { return NewInt(int64(0x110000)) }, "to_char", CallArgs{}, fails(ValueError, "to_char() code point out of range: 1114112")},
+	{func() Object { return NewInt(int64(0xD800)) }, "to_char", CallArgs{}, fails(ValueError, "to_char() code point 55296 is not a Unicode scalar value")},
+	{func() Object { return NewInt(65) }, "to_char", pos(NewInt(1)), fails(TypeError, "to_char() takes 0 positional arguments, got 1")},
 
 	// String
 	{func() Object { return String("A") }, "code_point", CallArgs{}, val("65")},
@@ -163,7 +163,7 @@ var calls = []struct {
 	{func() Object { return String("aXa") }, "lower", CallArgs{}, val(`"axa"`)},
 	{func() Object { return String("xax") }, "trim", kw("chars", String("x")), val(`"a"`)},
 	{func() Object { return String(" a ") }, "trim", kw("chars", Nil), val(`"a"`)},
-	{func() Object { return String(" a ") }, "trim", kw("chars", Integer(1)), fails(TypeError, "trim() argument 'chars' must be String or Nil, got Int")},
+	{func() Object { return String(" a ") }, "trim", kw("chars", NewInt(1)), fails(TypeError, "trim() argument 'chars' must be String or Nil, got Int")},
 	{func() Object { return String("xax") }, "trim_start", kw("chars", String("x")), val(`"ax"`)},
 	{func() Object { return String("xax") }, "trim_end", kw("chars", String("x")), val(`"xa"`)},
 	{func() Object { return String("ab") }, "trim_prefix", kw("prefix", String("x")), val(`"ab"`)},
@@ -172,19 +172,19 @@ var calls = []struct {
 	{func() Object { return String("ab") }, "has_suffix", kw("suffix", String("a")), val("false")},
 	{func() Object { return String("ab") }, "contains", kw("value", String("c")), val("false")},
 	{func() Object { return String("aaa") }, "count", kw("value", String("aa")), val("1")},
-	{func() Object { return String("日a") }, "index", kw("value", String("a"), "start", Integer(-1)), val("1")},
+	{func() Object { return String("日a") }, "index", kw("value", String("a"), "start", NewInt(-1)), val("1")},
 	{func() Object { return String("ab") }, "index", kw("value", String("c")), val("nil")},
 	{func() Object { return String("") }, "index", kw("value", String("")), val("0")},
-	{func() Object { return String("ab") }, "index", kw("value", String("a"), "start", Integer(3)), fails(IndexError, "String index out of range: 3")},
-	{func() Object { return String("aa") }, "replace", kw("old", String("a"), "new", String("b"), "count", Integer(1)), val(`"ba"`)},
+	{func() Object { return String("ab") }, "index", kw("value", String("a"), "start", NewInt(3)), fails(IndexError, "String index out of range: 3")},
+	{func() Object { return String("aa") }, "replace", kw("old", String("a"), "new", String("b"), "count", NewInt(1)), val(`"ba"`)},
 	{func() Object { return String("aa") }, "replace", kw("old", String("a"), "new", String("b"), "count", Nil), val(`"bb"`)},
-	{func() Object { return String("aa") }, "replace", kw("old", String("a"), "new", String("b"), "count", Integer(-1)), fails(ValueError, "replace() argument 'count' must be non-negative, got -1")},
+	{func() Object { return String("aa") }, "replace", kw("old", String("a"), "new", String("b"), "count", NewInt(-1)), fails(ValueError, "replace() argument 'count' must be non-negative, got -1")},
 	{func() Object { return String("abc") }, "replace", kw("old", String(""), "new", String("-")), fails(ValueError, "replace() argument 'old' must not be empty")},
-	{func() Object { return String("a,b,c") }, "split", kw("sep", String(","), "count", Integer(1)), val(`["a", "b,c"]`)},
+	{func() Object { return String("a,b,c") }, "split", kw("sep", String(","), "count", NewInt(1)), val(`["a", "b,c"]`)},
 	{func() Object { return String(" a b ") }, "split", kw("sep", Nil), val(`["a", "b"]`)},
 	{func() Object { return String("") }, "split", CallArgs{}, val(`[]`)},
 	{func() Object { return String("ab") }, "split", kw("sep", String("")), fails(ValueError, "split() separator must not be empty")},
-	{func() Object { return String("ab") }, "split", kw("count", Integer(-1)), fails(ValueError, "split() argument 'count' must be non-negative, got -1")},
+	{func() Object { return String("ab") }, "split", kw("count", NewInt(-1)), fails(ValueError, "split() argument 'count' must be non-negative, got -1")},
 	{func() Object { return String("a\nb\n") }, "lines", CallArgs{}, val(`["a", "b"]`)},
 	{func() Object { return String("a\r\nb") }, "lines", CallArgs{}, val(`["a", "b"]`)},
 	{func() Object { return String("a\rb\n\nc\r\n") }, "lines", CallArgs{}, val(`["a\rb", "", "c"]`)},
@@ -199,18 +199,18 @@ var calls = []struct {
 	{func() Object { return Bytes{0xff} }, "decode", CallArgs{}, fails(ValueError, "decode() invalid UTF-8")},
 	{func() Object { return Bytes{0x00, 0xff, 0x10, 0xa4} }, "to_hex", CallArgs{}, val(`"00ff10a4"`)},
 	{func() Object { return Bytes("") }, "to_hex", CallArgs{}, val(`""`)},
-	{func() Object { return Bytes("a") }, "to_hex", pos(Integer(1)), fails(TypeError, "to_hex() takes 0 positional arguments, got 1")},
+	{func() Object { return Bytes("a") }, "to_hex", pos(NewInt(1)), fails(TypeError, "to_hex() takes 0 positional arguments, got 1")},
 	{func() Object { return Bytes("ab") }, "contains", kw("value", String("b")), val("true")},
 	{func() Object { return Bytes("aaa") }, "count", kw("value", Bytes("a")), val("3")},
-	{func() Object { return Bytes("éa") }, "index", kw("value", String("a"), "start", Integer(1)), val("2")},
+	{func() Object { return Bytes("éa") }, "index", kw("value", String("a"), "start", NewInt(1)), val("2")},
 	{func() Object { return Bytes("ab") }, "index", kw("value", String("c")), val("nil")},
-	{func() Object { return Bytes("ab") }, "index", kw("value", String("a"), "start", Integer(-3)), fails(IndexError, "Bytes index out of range: -3")},
+	{func() Object { return Bytes("ab") }, "index", kw("value", String("a"), "start", NewInt(-3)), fails(IndexError, "Bytes index out of range: -3")},
 	{func() Object { return Bytes("ab") }, "has_prefix", kw("prefix", String("a")), val("true")},
 	{func() Object { return Bytes("ab") }, "has_suffix", kw("suffix", Bytes("b")), val("true")},
 	{func() Object { return Bytes("ab") }, "trim_prefix", kw("prefix", String("x")), val(`b"ab"`)},
 	{func() Object { return Bytes("ab") }, "trim_suffix", kw("suffix", String("b")), val(`b"a"`)},
-	{func() Object { return Bytes("aa") }, "replace", kw("old", String("a"), "new", Bytes("b"), "count", Integer(1)), val(`b"ba"`)},
-	{func() Object { return Bytes("aa") }, "replace", kw("old", String("a"), "new", Bytes("b"), "count", Integer(-2)), fails(ValueError, "replace() argument 'count' must be non-negative, got -2")},
+	{func() Object { return Bytes("aa") }, "replace", kw("old", String("a"), "new", Bytes("b"), "count", NewInt(1)), val(`b"ba"`)},
+	{func() Object { return Bytes("aa") }, "replace", kw("old", String("a"), "new", Bytes("b"), "count", NewInt(-2)), fails(ValueError, "replace() argument 'count' must be non-negative, got -2")},
 	{func() Object { return Bytes("abc") }, "replace", kw("old", Bytes(""), "new", Bytes("-")), fails(ValueError, "replace() argument 'old' must not be empty")},
 	{func() Object { return Bytes("a,b") }, "split", kw("sep", String(","), "count", Nil), val(`[b"a", b"b"]`)},
 	{func() Object { return Bytes("a,b") }, "split", kw("sep", Bytes("")), fails(ValueError, "split() separator must not be empty")},
@@ -221,59 +221,59 @@ var calls = []struct {
 	// List
 	{func() Object { return list() }, "first", CallArgs{}, val("nil")},
 	{func() Object { return list() }, "last", CallArgs{}, val("nil")},
-	{func() Object { return list() }, "push", pos(Integer(1)), receiver()},
-	{func() Object { return list(Integer(1), Integer(2)) }, "pop", kw("index", Integer(0)), val("1")},
+	{func() Object { return list() }, "push", pos(NewInt(1)), receiver()},
+	{func() Object { return list(NewInt(1), NewInt(2)) }, "pop", kw("index", NewInt(0)), val("1")},
 	{func() Object { return list() }, "pop", CallArgs{}, fails(IndexError, "pop() from empty list")},
-	{func() Object { return list(Integer(1)) }, "pop", kw("index", Integer(1)), fails(IndexError, "List index out of range: 1")},
-	{func() Object { return list() }, "insert", kw("index", Integer(0), "value", Integer(1)), receiver()},
-	{func() Object { return list() }, "insert", kw("index", Integer(1), "value", Integer(1)), fails(IndexError, "List index out of range: 1")},
-	{func() Object { return list(Integer(1)) }, "remove", kw("value", Integer(2)), receiver()},
-	{func() Object { return list(Integer(1)) }, "clear", CallArgs{}, receiver()},
-	{func() Object { return list(Integer(1)) }, "reverse", CallArgs{}, receiver()},
-	{func() Object { return list(Integer(2), Integer(1)) }, "sort", kw("key", identity, "descending", True), receiver()},
-	{func() Object { return list(Integer(1), String("a")) }, "sort", CallArgs{}, fails(TypeError, "cannot compare String and Int")},
-	{func() Object { return list(Integer(1)) }, "copy", CallArgs{}, val("[1]")},
-	{func() Object { return list(Integer(1)) }, "contains", kw("value", Integer(2)), val("false")},
-	{func() Object { return list(Integer(1), Integer(1)) }, "count", kw("value", Integer(1)), val("2")},
-	{func() Object { return list(Integer(1), Integer(1)) }, "index", kw("value", Integer(1), "start", Integer(-1)), val("1")},
-	{func() Object { return list(Integer(1)) }, "index", kw("value", Integer(2)), val("nil")},
-	{func() Object { return list(Integer(1)) }, "index", kw("value", Integer(1), "start", Integer(2)), fails(IndexError, "List index out of range: 2")},
-	{func() Object { return list(Integer(1)) }, "find", kw("fn", never), val("nil")},
-	{func() Object { return list(Integer(1), Integer(2)) }, "join", kw("sep", String("-")), val(`"1-2"`)},
+	{func() Object { return list(NewInt(1)) }, "pop", kw("index", NewInt(1)), fails(IndexError, "List index out of range: 1")},
+	{func() Object { return list() }, "insert", kw("index", NewInt(0), "value", NewInt(1)), receiver()},
+	{func() Object { return list() }, "insert", kw("index", NewInt(1), "value", NewInt(1)), fails(IndexError, "List index out of range: 1")},
+	{func() Object { return list(NewInt(1)) }, "remove", kw("value", NewInt(2)), receiver()},
+	{func() Object { return list(NewInt(1)) }, "clear", CallArgs{}, receiver()},
+	{func() Object { return list(NewInt(1)) }, "reverse", CallArgs{}, receiver()},
+	{func() Object { return list(NewInt(2), NewInt(1)) }, "sort", kw("key", identity, "descending", True), receiver()},
+	{func() Object { return list(NewInt(1), String("a")) }, "sort", CallArgs{}, fails(TypeError, "cannot compare String and Int")},
+	{func() Object { return list(NewInt(1)) }, "copy", CallArgs{}, val("[1]")},
+	{func() Object { return list(NewInt(1)) }, "contains", kw("value", NewInt(2)), val("false")},
+	{func() Object { return list(NewInt(1), NewInt(1)) }, "count", kw("value", NewInt(1)), val("2")},
+	{func() Object { return list(NewInt(1), NewInt(1)) }, "index", kw("value", NewInt(1), "start", NewInt(-1)), val("1")},
+	{func() Object { return list(NewInt(1)) }, "index", kw("value", NewInt(2)), val("nil")},
+	{func() Object { return list(NewInt(1)) }, "index", kw("value", NewInt(1), "start", NewInt(2)), fails(IndexError, "List index out of range: 2")},
+	{func() Object { return list(NewInt(1)) }, "find", kw("fn", never), val("nil")},
+	{func() Object { return list(NewInt(1), NewInt(2)) }, "join", kw("sep", String("-")), val(`"1-2"`)},
 	{func() Object { return list() }, "join", CallArgs{}, val(`""`)},
 	{func() Object { return list() }, "join", kw("sep", Bytes("-")), val(`b""`)},
-	{func() Object { return list(Bytes("a"), Integer(1)) }, "join", kw("sep", Bytes("-")), fails(TypeError, "join() element 1 must be Bytes, got Int")},
-	{func() Object { return list(Integer(1)) }, "map", kw("fn", identity), val("[1]")},
-	{func() Object { return list(Integer(1)) }, "filter", kw("fn", never), val("[]")},
-	{func() Object { return list(Integer(1)) }, "map", kw("fn", Integer(1)), fails(TypeError, "map() argument 'fn' must be callable, got Int")},
-	{func() Object { return list(Integer(1), Integer(2)) }, "reduce", kw("fn", add, "initial", Integer(10)), val("13")},
+	{func() Object { return list(Bytes("a"), NewInt(1)) }, "join", kw("sep", Bytes("-")), fails(TypeError, "join() element 1 must be Bytes, got Int")},
+	{func() Object { return list(NewInt(1)) }, "map", kw("fn", identity), val("[1]")},
+	{func() Object { return list(NewInt(1)) }, "filter", kw("fn", never), val("[]")},
+	{func() Object { return list(NewInt(1)) }, "map", kw("fn", NewInt(1)), fails(TypeError, "map() argument 'fn' must be callable, got Int")},
+	{func() Object { return list(NewInt(1), NewInt(2)) }, "reduce", kw("fn", add, "initial", NewInt(10)), val("13")},
 	{func() Object { return list() }, "reduce", kw("fn", add), fails(ValueError, "reduce() of empty list with no initial value")},
 	{func() Object { return list() }, "any", kw("fn", Nil), val("false")},
 	{func() Object { return list() }, "all", kw("fn", never), val("true")},
 
 	// Dict
-	{func() Object { return dict(String("a"), Integer(1)) }, "keys", CallArgs{}, val(`["a"]`)},
-	{func() Object { return dict(String("a"), Integer(1)) }, "values", CallArgs{}, val(`[1]`)},
-	{func() Object { return dict(String("a"), Integer(1)) }, "items", CallArgs{}, val(`[["a", 1]]`)},
+	{func() Object { return dict(String("a"), NewInt(1)) }, "keys", CallArgs{}, val(`["a"]`)},
+	{func() Object { return dict(String("a"), NewInt(1)) }, "values", CallArgs{}, val(`[1]`)},
+	{func() Object { return dict(String("a"), NewInt(1)) }, "items", CallArgs{}, val(`[["a", 1]]`)},
 	{func() Object { return dict() }, "contains", kw("key", String("a")), val("false")},
 	{func() Object { return dict() }, "contains", kw("key", list()), fails(TypeError, "cannot hash List")},
 	{func() Object { return dict() }, "get", kw("key", String("a")), val("nil")},
-	{func() Object { return dict() }, "get", kw("key", String("a"), "default", Integer(0)), val("0")},
-	{func() Object { return dict() }, "get_or_set", kw("key", String("a"), "default", Integer(0)), val("0")},
+	{func() Object { return dict() }, "get", kw("key", String("a"), "default", NewInt(0)), val("0")},
+	{func() Object { return dict() }, "get_or_set", kw("key", String("a"), "default", NewInt(0)), val("0")},
 	{func() Object { return dict() }, "get_or_set", kw("key", String("a")), fails(TypeError, "get_or_set() missing required argument: 'default'")},
-	{func() Object { return dict() }, "pop", kw("key", String("a"), "default", Integer(0)), val("0")},
+	{func() Object { return dict() }, "pop", kw("key", String("a"), "default", NewInt(0)), val("0")},
 	{func() Object { return dict() }, "pop", kw("key", String("a")), fails(KeyError, `key not found: "a"`)},
 	{func() Object { return dict() }, "remove", kw("key", String("a")), receiver()},
-	{func() Object { return dict() }, "update", kw("other", dict(String("a"), Integer(1))), receiver()},
+	{func() Object { return dict() }, "update", kw("other", dict(String("a"), NewInt(1))), receiver()},
 	{func() Object { return dict() }, "update", kw("other", list()), fails(TypeError, "update() argument 'other' must be Dict, got List")},
-	{func() Object { return dict(String("a"), Integer(1)) }, "clear", CallArgs{}, receiver()},
-	{func() Object { return dict(String("b"), Integer(1), String("a"), Integer(2)) }, "copy", CallArgs{}, val(`{"b": 1, "a": 2}`)},
+	{func() Object { return dict(String("a"), NewInt(1)) }, "clear", CallArgs{}, receiver()},
+	{func() Object { return dict(String("b"), NewInt(1), String("a"), NewInt(2)) }, "copy", CallArgs{}, val(`{"b": 1, "a": 2}`)},
 
 	// Error, Chan
 	{func() Object { return NewError("boom") }, "wrap", kw("message", String("ctx")), val(`Error("ctx: boom")`)},
-	{func() Object { return NewError("boom") }, "wrap", kw("message", Integer(1)), fails(TypeError, "wrap() argument 'message' must be String, got Int")},
-	{func() Object { return NewError("boom") }, "is", kw("target", Integer(1)), fails(TypeError, "is() argument must be an Error, got Int")},
-	{func() Object { c := NewChan(1); c.Close(CallArgs{}); return c }, "send", kw("value", Integer(1)), fails(ValueError, "send() on closed channel")},
+	{func() Object { return NewError("boom") }, "wrap", kw("message", NewInt(1)), fails(TypeError, "wrap() argument 'message' must be String, got Int")},
+	{func() Object { return NewError("boom") }, "is", kw("target", NewInt(1)), fails(TypeError, "is() argument must be an Error, got Int")},
+	{func() Object { c := NewChan(1); c.Close(CallArgs{}); return c }, "send", kw("value", NewInt(1)), fails(ValueError, "send() on closed channel")},
 	{func() Object { c := NewChan(1); c.Close(CallArgs{}); return c }, "receive", CallArgs{}, fails(ValueError, "receive() on closed channel")},
 	{func() Object { c := NewChan(1); c.Close(CallArgs{}); return c }, "close", CallArgs{}, val("nil")},
 	{func() Object { return NewChan(1) }, "close", CallArgs{}, val("nil")},
@@ -331,14 +331,14 @@ func TestMatrixPositions(t *testing.T) {
 		value func() Object
 		size  int
 	}{
-		{func() Object { return list(Integer(1), Integer(2)) }, 2},
+		{func() Object { return list(NewInt(1), NewInt(2)) }, 2},
 		{func() Object { return String("ab") }, 2},
 		{func() Object { return Bytes("ab") }, 2},
 	}
 	for _, seq := range sequences {
 		v := seq.value()
 		name := v.TypeName()
-		for _, i := range []Integer{2, -3} {
+		for _, i := range []Object{NewInt(2), NewInt(-3)} {
 			if _, err := v.Index(i); !errors.Is(err, IndexError) {
 				t.Errorf("%s[%d]: %v, want IndexError", name, i, err)
 			}
@@ -347,12 +347,12 @@ func TestMatrixPositions(t *testing.T) {
 			low, high Object
 			want      int
 		}{
-			{nil, Integer(3), 2},
-			{Integer(-10), nil, 2},
-			{Integer(5), nil, 0},
-			{nil, Integer(-10), 0},
-			{Integer(1), Integer(0), 0},
-			{Integer(-1), Integer(80), 1},
+			{nil, NewInt(3), 2},
+			{NewInt(-10), nil, 2},
+			{NewInt(5), nil, 0},
+			{nil, NewInt(-10), 0},
+			{NewInt(1), NewInt(0), 0},
+			{NewInt(-1), NewInt(80), 1},
 		}
 		for _, sl := range slices {
 			got, err := Slice(v, sl.low, sl.high)
@@ -361,7 +361,7 @@ func TestMatrixPositions(t *testing.T) {
 				continue
 			}
 			size, _ := got.GetAttr("size")
-			if size != Integer(sl.want) {
+			if size != NewInt(int64(sl.want)) {
 				t.Errorf("%s[%v:%v] has size %v, want %d", name, sl.low, sl.high, size, sl.want)
 			}
 		}

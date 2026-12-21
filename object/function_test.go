@@ -25,7 +25,7 @@ func TestFunctionCompare_AlwaysErrors(t *testing.T) {
 	if _, err := f.Compare(f); err == nil {
 		t.Fatal("functions have no ordering; Compare should error")
 	}
-	if _, err := f.Compare(Integer(0)); err == nil {
+	if _, err := f.Compare(NewInt(0)); err == nil {
 		t.Fatal("comparing Function and Int should error")
 	}
 }

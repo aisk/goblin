@@ -88,7 +88,7 @@ func TestTimeouts(t *testing.T) {
 	}
 	// A body that stops: TimeoutError from the read, naming no function.
 	resp = call(t, member(t, "get"), args(str(srv.URL+"/stall")), limit)
-	if got := method(t, body(t, resp), "read", args(object.Integer(4))); string(got.(object.Bytes)) != "half" {
+	if got := method(t, body(t, resp), "read", args(object.NewInt(4))); string(got.(object.Bytes)) != "half" {
 		t.Fatalf("first part = %v", got)
 	}
 	_, err = methodErr(t, body(t, resp), "read", nil)
@@ -104,7 +104,7 @@ func TestTimeouts(t *testing.T) {
 		t.Fatalf("error body read took %v", d)
 	}
 	// Bad timeouts.
-	_, err = callErr(t, member(t, "get"), args(str(srv.URL)), kw("timeout", object.Integer(-1)))
+	_, err = callErr(t, member(t, "get"), args(str(srv.URL)), kw("timeout", object.NewInt(-1)))
 	wantErr(t, err, object.ValueError, "get() argument 'timeout' must be non-negative, got -1")
 	_, err = callErr(t, clientType.Function, nil, kw("timeout", str("30")))
 	wantErr(t, err, object.TypeError, "Client() argument 'timeout' must be Int, Float or Nil, got String")

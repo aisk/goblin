@@ -62,7 +62,7 @@ func (p *probe) Iterator() (object.Iterator, error) {
 			return nil, false, nil
 		}
 		i++
-		return object.Integer(i - 1), true, nil
+		return object.NewInt(i - 1), true, nil
 	}, func() {
 		fmt.Fprintf(os.Stdout, "close %s\n", p.label)
 	}), nil

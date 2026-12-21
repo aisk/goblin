@@ -61,7 +61,7 @@ func InvalidLine(line int, where, path string) *object.Error {
 	if path != "" {
 		err.With("path", pathvalue.NewPath(path))
 	}
-	return err.With("line", object.Integer(line))
+	return err.With("line", object.NewInt(int64(line)))
 }
 
 // MethodError is an error a reader returns when the message has to name the

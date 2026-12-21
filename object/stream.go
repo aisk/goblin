@@ -82,7 +82,7 @@ func (r *DuckReader) Read(p []byte) (int, error) {
 		return 0, nil
 	}
 	if len(r.pending) == 0 && !r.eof {
-		value, err := r.readFn.Call(CallArgs{Positional: Args{Integer(len(p))}})
+		value, err := r.readFn.Call(CallArgs{Positional: Args{NewInt(int64(len(p)))}})
 		if err != nil {
 			return 0, err
 		}
@@ -159,13 +159,14 @@ func (w *DuckWriter) Write(p []byte) (int, error) {
 			written = len(p)
 		case Integer:
 			remaining := len(p) - written
-			if v < 0 || v > Integer(remaining) {
-				return written, NewValueError("%s() argument '%s' write(data) returned %d for a %d-byte chunk", w.fn, w.param, int64(v), remaining)
+			n := v.Int64()
+			if n < 0 || n > int64(remaining) {
+				return written, NewValueError("%s() argument '%s' write(data) returned %d for a %d-byte chunk", w.fn, w.param, n, remaining)
 			}
-			if v == 0 {
+			if n == 0 {
 				return written, io.ErrShortWrite
 			}
-			written += int(v)
+			written += int(n)
 		default:
 			return written, NewTypeError("%s() argument '%s' write(data) must return Int or Nil, got %s", w.fn, w.param, value.TypeName())
 		}

@@ -7,10 +7,10 @@ import (
 
 func TestAttributesReturnsResolvableNames(t *testing.T) {
 	objects := []Object{
-		Nil, True, Integer(1), Float(1), String("x"), Bytes("x"),
-		&List{Elements: []Object{Integer(1)}}, NewDict(), NewChan(0),
+		Nil, True, NewInt(1), Float(1), String("x"), Bytes("x"),
+		&List{Elements: []Object{NewInt(1)}}, NewDict(), NewChan(0),
 		&Function{Name: "f", Fn: func(CallArgs) (Object, error) { return Nil, nil }},
-		NewError("boom"), &Module{Name: "m", Members: map[string]Object{"value": Integer(1)}},
+		NewError("boom"), &Module{Name: "m", Members: map[string]Object{"value": NewInt(1)}},
 	}
 	for _, obj := range objects {
 		for _, name := range obj.Attributes() {
@@ -41,7 +41,7 @@ func TestTypeOf(t *testing.T) {
 		value Object
 		want  Object
 	}{
-		{Integer(1), IntConstructorFn},
+		{NewInt(1), IntConstructorFn},
 		{Float(1), FloatConstructorFn},
 		{True, BoolConstructorFn},
 		{String("x"), StringConstructorFn},

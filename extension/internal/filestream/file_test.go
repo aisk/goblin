@@ -83,7 +83,7 @@ func TestReadSizeFollowsTheData(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		got, err := m.(*object.Function).Call(object.CallArgs{Positional: object.Args{object.Integer(size)}})
+		got, err := m.(*object.Function).Call(object.CallArgs{Positional: object.Args{object.NewInt(int64(size))}})
 		if err != nil {
 			t.Fatal(err)
 		}

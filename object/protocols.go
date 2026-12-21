@@ -246,10 +246,10 @@ func structuralCompare(args []Object) (Object, error) {
 			return nil, err
 		}
 		if c != 0 {
-			return Integer(c), nil
+			return NewInt(int64(c)), nil
 		}
 	}
-	return Integer(0), nil
+	return NewInt(0), nil
 }
 
 // structuralHash combines the type name with each field's hash, FNV style.
@@ -267,5 +267,5 @@ func structuralHash(args []Object) (Object, error) {
 		}
 		h = (h ^ fh) * prime
 	}
-	return Integer(int64(h)), nil
+	return NewInt(int64(h)), nil
 }

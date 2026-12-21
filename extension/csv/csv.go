@@ -144,8 +144,8 @@ func (t *table) errorAt(line, byteColumn int, what string) error {
 // errorAt is the ParseError of fn at a line and a character column.
 func errorAt(fn string, line, column int, what string) error {
 	return object.NewParseError("%s() invalid CSV at line %d, column %d: %s", fn, line, column, what).
-		With("line", object.Integer(line)).
-		With("column", object.Integer(column))
+		With("line", object.NewInt(int64(line))).
+		With("column", object.NewInt(int64(column)))
 }
 
 // lineStart is the byte offset where line (from 1) begins.
@@ -221,8 +221,8 @@ func decodeDicts(args object.CallArgs) (object.Object, error) {
 		if len(record) != len(header) {
 			line := t.fields[r+1][0][0]
 			return nil, object.NewParseError("decode_dicts() invalid CSV at line %d, column 1: expected %d fields, got %d", line, len(header), len(record)).
-				With("line", object.Integer(line)).
-				With("column", object.Integer(1))
+				With("line", object.NewInt(int64(line))).
+				With("column", object.NewInt(1))
 		}
 		d := object.NewDict()
 		for i, name := range header {

@@ -332,7 +332,7 @@ func (c *Client) run(fn string, req *Request, agent bool, timeout time.Duration,
 			default:
 				e = object.NewKindError(StatusError, "%s() %s answered %d and the body is a stream that cannot be sent again", fn, target, resp.StatusCode)
 			}
-			return nil, e.With("status", object.Integer(resp.StatusCode)).With("response", response)
+			return nil, e.With("status", object.NewInt(int64(resp.StatusCode))).With("response", response)
 		}
 	}
 	if !dog.disarm() {

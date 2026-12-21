@@ -78,7 +78,7 @@ func log(args object.CallArgs) (object.Object, error) {
 	var base float64
 	switch b := baseArg.(type) {
 	case object.Integer:
-		base = float64(b)
+		base = float64(b.Int64())
 	case object.Float:
 		base = float64(b)
 	default:
@@ -119,11 +119,12 @@ func abs(args object.CallArgs) (object.Object, error) {
 	}
 	switch n := x.(type) {
 	case object.Integer:
-		if n == math.MinInt64 {
+		v := n.Int64()
+		if v == math.MinInt64 {
 			return nil, object.NewIntegerOverflow()
 		}
-		if n < 0 {
-			return -n, nil
+		if v < 0 {
+			return object.NewInt(-v), nil
 		}
 		return n, nil
 	case object.Float:
@@ -157,7 +158,7 @@ func wholeNumber(name string, fn func(float64) float64) func(object.CallArgs) (o
 		if r >= 9223372036854775808.0 || r < -9223372036854775808.0 {
 			return nil, object.NewOverflowError("%s() value out of range: %s", name, object.Float(f).String())
 		}
-		return object.Integer(int64(r)), nil
+		return object.NewInt(int64(r)), nil
 	}
 }
 
@@ -189,7 +190,7 @@ func collect(name string, values object.Object) ([]float64, error) {
 	for i, item := range items {
 		switch n := item.(type) {
 		case object.Integer:
-			out[i] = float64(n)
+			out[i] = float64(n.Int64())
 		case object.Float:
 			out[i] = float64(n)
 		default:

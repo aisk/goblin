@@ -105,7 +105,7 @@ func method(t *testing.T, v object.Object, name string, positional ...object.Obj
 func TestCapture(t *testing.T) {
 	r := call(t, "capture", helper("out=hello\n", "err=warn\n"))
 	if get(t, r, "stdout") != object.String("hello\n") || get(t, r, "stderr") != object.String("warn\n") ||
-		get(t, r, "code") != object.Integer(0) || get(t, r, "success") != object.True {
+		get(t, r, "code") != object.NewInt(0) || get(t, r, "success") != object.True {
 		t.Fatalf("capture() = %v %v %v", get(t, r, "stdout"), get(t, r, "stderr"), get(t, r, "code"))
 	}
 	// Output that is not text is refused rather than altered, after the
@@ -144,7 +144,7 @@ func TestCapture(t *testing.T) {
 		t.Fatalf("capture() failure error = %v", err)
 	}
 	r = call(t, "capture", helper("exit=3"), kw("check", object.False))
-	if get(t, r, "code") != object.Integer(3) || get(t, r, "success") != object.False {
+	if get(t, r, "code") != object.NewInt(3) || get(t, r, "success") != object.False {
 		t.Fatal("check=false result")
 	}
 }
@@ -182,7 +182,7 @@ func TestRun(t *testing.T) {
 	}
 	// A limit that has passed before the start is the ordinary timeout.
 	for _, fn := range []string{"run", "capture"} {
-		err = callErr(fn, helper("sleep=10s"), kw("timeout", object.Integer(0)))
+		err = callErr(fn, helper("sleep=10s"), kw("timeout", object.NewInt(0)))
 		if !errors.Is(err, object.TimeoutError) || err.Error() != fn+`() "`+os.Args[0]+`" timed out after 0 seconds` {
 			t.Fatalf("%s(timeout=0) = %v", fn, err)
 		}
@@ -209,9 +209,9 @@ func TestRun(t *testing.T) {
 		for range unset {
 			positional = append(positional, object.Nil)
 		}
-		positional = append(positional, object.Integer(5), object.False)
+		positional = append(positional, object.NewInt(5), object.False)
 		r, err := m.(*object.Module).Members[fn].(*object.Function).Call(object.CallArgs{Positional: positional})
-		if err != nil || get(t, r, "code") != object.Integer(3) {
+		if err != nil || get(t, r, "code") != object.NewInt(3) {
 			t.Fatalf("%s(..., 5, false) = %v, %v", fn, r, err)
 		}
 	}
@@ -231,12 +231,12 @@ func TestRun(t *testing.T) {
 		kind *object.Error
 	}{
 		{&object.List{}, nil, object.ValueError},
-		{&object.List{Elements: []object.Object{object.Integer(1)}}, nil, object.TypeError},
+		{&object.List{Elements: []object.Object{object.NewInt(1)}}, nil, object.TypeError},
 		{helper(), []object.KwArg{kw("stdout", pipe)}, object.TypeError},
 		{helper(), []object.KwArg{kw("stdin", pipe)}, object.TypeError},
-		{helper(), []object.KwArg{kw("stdout", object.Integer(1))}, object.TypeError},
+		{helper(), []object.KwArg{kw("stdout", object.NewInt(1))}, object.TypeError},
 		{helper(), []object.KwArg{kw("env", &object.List{})}, object.TypeError},
-		{helper(), []object.KwArg{kw("timeout", object.Integer(-1))}, object.ValueError},
+		{helper(), []object.KwArg{kw("timeout", object.NewInt(-1))}, object.ValueError},
 	} {
 		if err := callErr("run", bad.list, bad.kws...); !errors.Is(err, bad.kind) {
 			t.Errorf("run(%v, %v) error = %v, want %s", bad.list, bad.kws, err, bad.kind)
@@ -295,7 +295,7 @@ func TestStart(t *testing.T) {
 	if get(t, c, "running") != object.True || get(t, c, "stdin") != object.Nil {
 		t.Fatal("a started command is not running")
 	}
-	if pid, ok := get(t, c, "pid").(object.Integer); !ok || pid <= 0 {
+	if pid, ok := object.AsInt(get(t, c, "pid")); !ok || pid <= 0 {
 		t.Fatal("pid")
 	}
 	lines, err := object.Iterate(get(t, c, "stdout"))
@@ -328,7 +328,7 @@ func TestStart(t *testing.T) {
 	if !errors.As(err, &exitErr) || !errors.Is(err, ExitError) || !strings.HasPrefix(err.Error(), `wait() "`) || !strings.HasSuffix(err.Error(), `exited with status -1`) {
 		t.Fatalf("wait() after kill = %v", err)
 	}
-	if code, _ := exitErr.Field("code"); code != object.Integer(-1) {
+	if code, _ := exitErr.Field("code"); code != object.NewInt(-1) {
 		t.Fatalf("ExitError code = %v", code)
 	}
 	if out, _ := exitErr.Field("stdout"); out != object.Nil {
@@ -341,7 +341,7 @@ func TestStart(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if get(t, r, "code") != object.Integer(-1) || get(t, c, "running") != object.False {
+	if get(t, r, "code") != object.NewInt(-1) || get(t, c, "running") != object.False {
 		t.Fatalf("killed command code = %v", get(t, r, "code"))
 	}
 	if again, _ := get(t, c, "wait").(*object.Function).Call(object.CallArgs{Keyword: object.Kwargs{kw("check", object.False)}}); again != r {
@@ -421,12 +421,12 @@ func TestExitErrorData(t *testing.T) {
 	if !errors.Is(err, ExitError) || errors.Is(err, object.IOError) {
 		t.Fatalf("run() exit error = %v", err)
 	}
-	if field(t, err, "code") != object.Integer(3) || field(t, err, "stdout") != object.Nil || field(t, err, "stderr") != object.Nil {
+	if field(t, err, "code") != object.NewInt(3) || field(t, err, "stdout") != object.Nil || field(t, err, "stderr") != object.Nil {
 		t.Fatal("run() ExitError data")
 	}
 
 	err = callErr("capture", helper("out=out\n", "err=err\n", "exit=2"))
-	if !errors.Is(err, ExitError) || field(t, err, "code") != object.Integer(2) ||
+	if !errors.Is(err, ExitError) || field(t, err, "code") != object.NewInt(2) ||
 		field(t, err, "stdout") != object.String("out\n") || field(t, err, "stderr") != object.String("err\n") {
 		t.Fatalf("capture() ExitError = %v", err)
 	}
@@ -436,7 +436,7 @@ func TestExitErrorData(t *testing.T) {
 
 	killed := &object.List{Elements: []object.Object{object.String("sh"), object.String("-c"), object.String("kill -9 $$")}}
 	err = callErr("run", killed)
-	if !errors.Is(err, ExitError) || field(t, err, "code") != object.Integer(-1) {
+	if !errors.Is(err, ExitError) || field(t, err, "code") != object.NewInt(-1) {
 		t.Fatalf("killed error = %v", err)
 	}
 

@@ -10,11 +10,11 @@ func TestCallMethodMatchesGetAttr(t *testing.T) {
 	// Every probe gets a fresh receiver: the methods run for real, and some
 	// of them mutate.
 	types := map[string]func() (Object, MethodCaller){
-		"List":   func() (Object, MethodCaller) { l := &List{Elements: []Object{Integer(1)}}; return l, l },
+		"List":   func() (Object, MethodCaller) { l := &List{Elements: []Object{NewInt(1)}}; return l, l },
 		"String": func() (Object, MethodCaller) { s := String("x"); return s, s },
 		"Dict":   func() (Object, MethodCaller) { d := NewDict(); return d, d },
 		"Bytes":  func() (Object, MethodCaller) { b := Bytes("x"); return b, b },
-		"Int":    func() (Object, MethodCaller) { i := Integer(65); return i, i },
+		"Int":    func() (Object, MethodCaller) { i := NewInt(65); return i, i.(MethodCaller) },
 	}
 
 	for typeName, fresh := range types {
@@ -47,7 +47,7 @@ func TestCallMethodMatchesGetAttr(t *testing.T) {
 // TestCallMethodFallsBack covers the shapes CallMethod must not intercept: a
 // field holding a function, and a name the receiver does not have at all.
 func TestCallMethodFallsBack(t *testing.T) {
-	list := &List{Elements: []Object{Integer(1)}}
+	list := &List{Elements: []Object{NewInt(1)}}
 	if _, err := CallMethod(list, "no_such_method", CallArgs{}); err == nil {
 		t.Fatal("expected an attribute error for an unknown method")
 	}

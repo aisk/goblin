@@ -79,7 +79,7 @@ func TestDecodeErrors(t *testing.T) {
 		{call(object.String("Zm9vé")), object.ParseError, "decode() invalid Base64 at position 4"},
 		{call(object.String("-_8")), object.ParseError, "decode() invalid Base64 at position 0"},
 		{call(object.NewBytes([]byte("Zm9v!"))), object.ParseError, "decode() invalid Base64 at position 4"},
-		{call(object.Integer(1)), object.TypeError, "decode() argument 'data' must be String, Bytes or have a read(size) method, got Int"},
+		{call(object.NewInt(1)), object.TypeError, "decode() argument 'data' must be String, Bytes or have a read(size) method, got Int"},
 	}
 	for _, c := range cases {
 		_, err := decode.Call(c.args)
@@ -93,7 +93,7 @@ func TestDecodeErrors(t *testing.T) {
 	if !errors.As(err, &e) {
 		t.Fatal(err)
 	}
-	if position, _ := e.Field("position"); position != object.Integer(4) {
+	if position, _ := e.Field("position"); position != object.NewInt(4) {
 		t.Errorf("position = %v", position)
 	}
 	if got := modtest.CallModule(t, Execute, "decode", call(object.NewBytes([]byte("Zg==")))); !modtest.Equal(got, object.NewBytes([]byte("f"))) {

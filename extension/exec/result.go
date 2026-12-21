@@ -41,7 +41,7 @@ func (r *Result) ToString() (string, error)     { return r.String(), nil }
 func (r *Result) GetAttr(name string) (object.Object, error) {
 	switch name {
 	case "code":
-		return object.Integer(r.code), nil
+		return object.NewInt(int64(r.code)), nil
 	case "success":
 		return object.Bool(r.code == 0), nil
 	case "stdout":

@@ -48,7 +48,7 @@ func TestBodySending(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "backup.tar.gz")
 	os.WriteFile(path, []byte("0123456789"), 0o644)
 	f := goblinFile(t, path)
-	method(t, f, "read", args(object.Integer(3)))
+	method(t, f, "read", args(object.NewInt(3)))
 	if got := send(f); got.contentLength != 7 || got.body != "3456789" {
 		t.Fatalf("File from its position: %+v", got)
 	}
@@ -187,7 +187,7 @@ func TestMultipartUpload(t *testing.T) {
 	defer f.Close(object.CallArgs{})
 
 	result := call(t, member(t, "multipart"), nil,
-		kw("fields", dict(str("title"), str("Me"), str("album"), list(str("2026"), object.Integer(7)))),
+		kw("fields", dict(str("title"), str("Me"), str("album"), list(str("2026"), object.NewInt(7)))),
 		kw("files", dict(
 			str("avatar"), f,
 			str("report"), dict(str("name"), str("report.csv"), str("data"), str("a,b\n"), str("content_type"), str("text/csv")),
@@ -237,7 +237,7 @@ func TestMultipartUpload(t *testing.T) {
 	// An empty form is valid.
 	parts = call(t, member(t, "multipart"), nil).(*object.List).Elements
 	resp = call(t, member(t, "request"), args(str("POST"), str(srv.URL)), kw("headers", dict(str("Content-Type"), parts[1])), kw("body", parts[0]))
-	if get(t, resp, "status") != object.Integer(200) {
+	if get(t, resp, "status") != object.NewInt(200) {
 		t.Fatal("empty form")
 	}
 }
@@ -255,8 +255,8 @@ func TestMultipartArgumentErrors(t *testing.T) {
 		{dict(str("avatar"), dict(str("data"), str("x"))), object.ValueError, "needs a name"},
 		{dict(str("avatar"), dict(str("name"), str("a"))), object.ValueError, `multipart() file "avatar" needs "data"`},
 		{dict(str("avatar"), dict(str("data"), str("x"), str("name"), str("a"), str("type"), str("t"))), object.ValueError, `multipart() file "avatar" has an unknown key "type"`},
-		{dict(str("avatar"), dict(str("data"), object.Integer(1), str("name"), str("a"))), object.TypeError, `multipart() file "avatar" data must be String, Bytes or have a read(size) method, got Int`},
-		{dict(str("avatar"), object.Integer(1)), object.TypeError, "multipart() argument 'files' values must be File, Dict or List, got Int"},
+		{dict(str("avatar"), dict(str("data"), object.NewInt(1), str("name"), str("a"))), object.TypeError, `multipart() file "avatar" data must be String, Bytes or have a read(size) method, got Int`},
+		{dict(str("avatar"), object.NewInt(1)), object.TypeError, "multipart() argument 'files' values must be File, Dict or List, got Int"},
 		{str("x"), object.TypeError, "multipart() argument 'files' must be Dict or Nil, got String"},
 	}
 	for _, c := range cases {
@@ -309,11 +309,11 @@ func TestInsecure(t *testing.T) {
 	}
 	// A Secure cookie for an https URL is kept for every path; loopback
 	// counts as secure, as in browsers.
-	if got := method(t, client, "cookies", args(str(srv.URL+"/other/path"))).(*object.Dict); got.Size() != 1 {
+	if got := method(t, client, "cookies", args(str(srv.URL+"/other/path"))).(*object.Dict); got.Size() != object.NewInt(1) {
 		t.Fatalf("cookies(https) = %v", got)
 	}
 	plain := strings.Replace(srv.URL, "https://", "http://", 1)
-	if got := method(t, client, "cookies", args(str(plain))).(*object.Dict); got.Size() != 1 {
+	if got := method(t, client, "cookies", args(str(plain))).(*object.Dict); got.Size() != object.NewInt(1) {
 		t.Fatalf("cookies(http on loopback) = %v", got)
 	}
 }

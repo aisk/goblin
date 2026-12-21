@@ -44,7 +44,7 @@ try {
 			t.Errorf("block-local binding %q escaped into the outer scope", name)
 		}
 	}
-	if got, ok := env.Get("outer"); !ok || got != object.Integer(1) {
+	if got, ok := env.Get("outer"); !ok || got != object.NewInt(1) {
 		t.Errorf("outer binding = %v, %v; want 1, true", got, ok)
 	}
 }
@@ -57,7 +57,7 @@ while value < 2 { value = value + 1 }
 for item in [3] { value = item }
 `)
 
-	if got, ok := env.Get("value"); !ok || got != object.Integer(3) {
+	if got, ok := env.Get("value"); !ok || got != object.NewInt(3) {
 		t.Errorf("value = %v, %v; want 3, true", got, ok)
 	}
 }

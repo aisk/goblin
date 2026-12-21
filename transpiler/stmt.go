@@ -294,7 +294,7 @@ func (g *generator) transpileRangeFor(for_ *ast.For, startExpr, endExpr ast.Expr
 		startCode = start
 	} else {
 		var startPre []jen.Code
-		start := jen.Qual(pathObject, "Integer").Call(jen.Lit(0))
+		start := jen.Qual(pathObject, "NewInt").Call(jen.Lit(0))
 		if startExpr != nil {
 			var err error
 			if startPre, start, err = g.transpileExpression(startExpr, onError); err != nil {
@@ -327,7 +327,7 @@ func (g *generator) transpileRangeFor(for_ *ast.For, startExpr, endExpr ast.Expr
 		loopBody = append(loopBody, jen.Id(for_.Variable).Op(":=").Id(counterVar))
 	} else {
 		loopBody = append(loopBody,
-			jen.Var().Id(for_.Variable).Qual(pathObject, "Object").Op("=").Qual(pathObject, "Integer").Call(jen.Id(counterVar)),
+			jen.Var().Id(for_.Variable).Qual(pathObject, "Object").Op("=").Qual(pathObject, "NewInt").Call(jen.Id(counterVar)),
 		)
 	}
 	loopBody = append(loopBody, jen.Id("_").Op("=").Id(for_.Variable))

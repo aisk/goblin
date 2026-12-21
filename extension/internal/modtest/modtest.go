@@ -47,7 +47,7 @@ func DestRecorder(buffer *bytes.Buffer) object.Object {
 		"write": &object.Function{Name: "write", Fn: func(args object.CallArgs) (object.Object, error) {
 			chunk := args.Positional[0].(object.Bytes)
 			buffer.Write(chunk)
-			return object.Integer(len(chunk)), nil
+			return object.NewInt(int64(len(chunk))), nil
 		}},
 	}}
 }

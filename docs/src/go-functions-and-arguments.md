@@ -60,15 +60,24 @@ func sum(args object.CallArgs) (object.Object, error) {
     }
     var total int64
     for _, value := range values {
-        n, ok := value.(object.Integer)
+        n, ok := object.AsInt(value)
         if !ok {
             return nil, object.NewTypeError("sum() values must be Int")
         }
-        total += int64(n)
+        total += n
     }
-    return object.Integer(total), nil
+    return object.NewInt(total), nil
 }
 ~~~
+
+An Int is made with object.NewInt and read back with object.AsInt, which
+reports false for anything else. Behind them an Int has two Go
+representations: a value in roughly ±2^43 is a pointer whose address encodes
+it, so boxing it never allocates, and a larger one is a small heap cell. A
+type switch names both as `case object.Integer:`, whose Int64 method gives the
+value. Two Ints are compared with object.Equals or by their values, never with
+Go's `==` on the interface: that compares the representations, and two equal
+large Ints are different cells.
 
 ## Other binding helpers
 

@@ -57,7 +57,7 @@ func newModule(argv []string) object.Object {
 		"stdin":    stdin,
 		"stdout":   stdout,
 		"stderr":   stderr,
-		"pid":      object.Integer(os.Getpid()),
+		"pid":      object.NewInt(int64(os.Getpid())),
 		"platform": object.String(runtime.GOOS),
 	}, object.Funcs{
 		"exit": exit,

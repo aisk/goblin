@@ -93,8 +93,8 @@ func TestRequestValue(t *testing.T) {
 		{args(str("GET"), str("https://ada@example.com/")), nil, object.ValueError, "Request() URL must not contain a user name or password; send an Authorization header"},
 		{args(str("GET /"), str("http://x.test")), nil, object.ValueError, `Request() invalid method "GET /"`},
 		{args(str(""), str("http://x.test")), nil, object.ValueError, `Request() invalid method ""`},
-		{args(str("POST"), str("http://x.test")), []object.KwArg{kw("body", object.Integer(42))}, object.TypeError, "Request() argument 'body' must be String, Bytes, Nil or have a read(size) method, got Int"},
-		{args(str("GET"), object.Integer(1)), nil, object.TypeError, "Request() argument 'url' must be String or URL, got Int"},
+		{args(str("POST"), str("http://x.test")), []object.KwArg{kw("body", object.NewInt(42))}, object.TypeError, "Request() argument 'body' must be String, Bytes, Nil or have a read(size) method, got Int"},
+		{args(str("GET"), object.NewInt(1)), nil, object.TypeError, "Request() argument 'url' must be String or URL, got Int"},
 	}
 	for _, c := range cases {
 		_, err := callErr(t, requestType.Function, c.args, c.kws...)
@@ -114,7 +114,7 @@ func TestRequestValue(t *testing.T) {
 	wantErr(t, err, object.ValueError, `get() needs an absolute URL, got "users/7"`)
 	_, err = callErr(t, member(t, "request"), args(str("GE T"), str("http://x.test")))
 	wantErr(t, err, object.ValueError, `request() invalid method "GE T"`)
-	_, err = callErr(t, member(t, "request"), args(str("POST"), str("http://x.test")), kw("body", object.Integer(1)))
+	_, err = callErr(t, member(t, "request"), args(str("POST"), str("http://x.test")), kw("body", object.NewInt(1)))
 	wantErr(t, err, object.TypeError, "request() argument 'body' must be String, Bytes, Nil or have a read(size) method, got Int")
 	_, err = callErr(t, member(t, "get"), args(str("https://u:p@x.test/")))
 	wantErr(t, err, object.ValueError, "get() URL must not contain a user name or password; send an Authorization header")
@@ -128,8 +128,8 @@ func Must(v object.Object, err error) object.Object {
 }
 
 func TestResponseValue(t *testing.T) {
-	r := call(t, responseType.Function, args(object.Integer(201)), kw("headers", dict(str("Location"), str("/users/7"))), kw("body", str("made")))
-	if r.(*Response).String() != "<Response 201>" || get(t, r, "status") != object.Integer(201) {
+	r := call(t, responseType.Function, args(object.NewInt(201)), kw("headers", dict(str("Location"), str("/users/7"))), kw("body", str("made")))
+	if r.(*Response).String() != "<Response 201>" || get(t, r, "status") != object.NewInt(201) {
 		t.Fatalf("Response = %v", r)
 	}
 	if get(t, r, "url") != object.Nil || get(t, r, "version") != object.Nil {
@@ -141,24 +141,24 @@ func TestResponseValue(t *testing.T) {
 	if body(t, r) != body(t, r) || text(t, r) != "made" || text(t, r) != "" {
 		t.Fatal("body")
 	}
-	empty := call(t, responseType.Function, args(object.Integer(204)))
+	empty := call(t, responseType.Function, args(object.NewInt(204)))
 	if !modtest.Equal(method(t, body(t, empty), "read", nil), object.Bytes{}) {
 		t.Fatal("empty body")
 	}
 	var f *filestream.File = filestream.NewReader("pipe", strings.NewReader("x"), nil)
-	if body(t, call(t, responseType.Function, args(object.Integer(200)), kw("body", f))) != f {
+	if body(t, call(t, responseType.Function, args(object.NewInt(200)), kw("body", f))) != f {
 		t.Fatal("a File body is not that File")
 	}
 	for _, status := range []int64{20, 99, 1000} {
-		_, err := callErr(t, responseType.Function, args(object.Integer(status)))
+		_, err := callErr(t, responseType.Function, args(object.NewInt(int64(status))))
 		wantErrPrefix(t, err, object.ValueError, "Response() argument 'status' must be between 100 and 999, got ")
 	}
-	_, err := callErr(t, responseType.Function, args(object.Integer(200)), kw("body", object.Integer(1)))
+	_, err := callErr(t, responseType.Function, args(object.NewInt(200)), kw("body", object.NewInt(1)))
 	wantErr(t, err, object.TypeError, "Response() argument 'body' must be String, Bytes, Nil or have a read(size) method, got Int")
 	_, err = callErr(t, responseType.Function, args(str("200")))
 	wantErr(t, err, object.TypeError, "Response() argument 'status' must be Int, got String")
 	// Messages compare by identity and are not hashable.
-	other := call(t, responseType.Function, args(object.Integer(201)))
+	other := call(t, responseType.Function, args(object.NewInt(201)))
 	if modtest.Equal(r, other) || !modtest.Equal(r, r) {
 		t.Fatal("Response equality is not identity")
 	}

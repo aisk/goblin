@@ -21,7 +21,7 @@ func drain(t *testing.T, it Iteration) []Object {
 // exactly like the Go range over List.Iter it replaces: element assignment
 // shows through, while push does not lengthen the pass.
 func TestIterateListKeepsRangeSemantics(t *testing.T) {
-	l := &List{Elements: []Object{Integer(1), Integer(2), Integer(3)}}
+	l := &List{Elements: []Object{NewInt(1), NewInt(2), NewInt(3)}}
 	it, err := Iterate(l)
 	if err != nil {
 		t.Fatal(err)
@@ -36,9 +36,9 @@ func TestIterateListKeepsRangeSemantics(t *testing.T) {
 			break
 		}
 		got = append(got, v)
-		if v == Integer(1) {
-			l.Elements[2] = Integer(30)
-			l.Elements = append(l.Elements, Integer(4))
+		if v == NewInt(1) {
+			l.Elements[2] = NewInt(30)
+			l.Elements = append(l.Elements, NewInt(4))
 		}
 	}
 	if inspect(&List{Elements: got}) != "[1, 2, 30]" {
@@ -73,7 +73,7 @@ func TestCollectEmptyIsNotNil(t *testing.T) {
 }
 
 func TestIterateNotIterable(t *testing.T) {
-	if _, err := Iterate(Integer(1)); err == nil {
+	if _, err := Iterate(NewInt(1)); err == nil {
 		t.Error("Iterate(Int) succeeded")
 	}
 }
@@ -96,7 +96,7 @@ func (c *countingIterable) Iterator() (Iterator, error) {
 			return nil, false, nil
 		}
 		i++
-		return Integer(i - 1), true, nil
+		return NewInt(int64(i - 1)), true, nil
 	}, func() { c.closes++ }), nil
 }
 
@@ -130,7 +130,7 @@ func TestIterationCloseIsIdempotent(t *testing.T) {
 		t.Errorf("closes = %d, want 1", c.closes)
 	}
 	// A pass over a slice has nothing to close.
-	list, _ := Iterate(&List{Elements: []Object{Integer(1)}})
+	list, _ := Iterate(&List{Elements: []Object{NewInt(1)}})
 	list.Close()
 }
 

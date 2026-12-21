@@ -72,8 +72,8 @@ func invalidUTF8(data []byte) int {
 func parseError(funcname string, data []byte, offset int, what string) error {
 	line, column := Position(data, offset)
 	return object.NewParseError("%s() invalid JSON at line %d, column %d: %s", funcname, line, column, what).
-		With("line", object.Integer(line)).
-		With("column", object.Integer(column))
+		With("line", object.NewInt(int64(line))).
+		With("column", object.NewInt(int64(column)))
 }
 
 // Position turns a byte offset in data into a line and a column, both counted
@@ -152,7 +152,7 @@ func (r *reader) value() (object.Object, error) {
 // bits, a Float otherwise.
 func (r *reader) number(n json.Number) (object.Object, error) {
 	if i, err := n.Int64(); err == nil {
-		return object.Integer(i), nil
+		return object.NewInt(i), nil
 	}
 	f, err := n.Float64()
 	if err != nil {
@@ -202,7 +202,7 @@ func (e *encoder) value(obj object.Object, level int) error {
 		}
 		return nil
 	case object.Integer:
-		e.buf.WriteString(strconv.FormatInt(int64(v), 10))
+		e.buf.WriteString(strconv.FormatInt(v.Int64(), 10))
 		return nil
 	case object.Float:
 		if math.IsInf(float64(v), 0) || math.IsNaN(float64(v)) {

@@ -2,7 +2,7 @@ package object
 
 import "math"
 
-// Integer is a 64-bit signed integer and Goblin has no big integers, so
+// An Int is a 64-bit signed integer and Goblin has no big integers, so
 // arithmetic whose result does not fit raises OverflowError rather than
 // wrapping around. The checked operations below are shared by the runtime and
 // by the code the transpiler emits for unboxed integer arithmetic, so both
@@ -73,7 +73,7 @@ func FloatValue(v float64) float64 { return v }
 // checkRepeat reports OverflowError when repeating a sequence of size
 // elements count times would not fit in an int, which Go's repeat helpers
 // and make would otherwise turn into a panic.
-func checkRepeat(size int, count Integer) error {
+func checkRepeat(size int, count int64) error {
 	if _, ok := CheckedMul(int64(size), int64(count)); !ok {
 		return NewIntegerOverflow()
 	}

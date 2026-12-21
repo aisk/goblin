@@ -24,7 +24,7 @@ func zeroOf(t staticType) *jen.Statement {
 func box(code *jen.Statement, t staticType) *jen.Statement {
 	switch t {
 	case tyInt:
-		return jen.Qual(pathObject, "Integer").Call(code)
+		return jen.Qual(pathObject, "NewInt").Call(code)
 	case tyFloat:
 		return jen.Qual(pathObject, "Float").Call(code)
 	case tyBool:
@@ -47,7 +47,7 @@ func (g *generator) emitNative(expr ast.Expression, onError errHandler) ([]jen.C
 	case *ast.Literal:
 		switch v := e.Value.(type) {
 		case object.Integer:
-			return nil, jen.Lit(int64(v)), nil
+			return nil, jen.Lit(v.Int64()), nil
 		case object.Float:
 			// Not a bare literal: Go would fold constant float expressions
 			// exactly instead of rounding each operation the way the runtime

@@ -20,7 +20,7 @@ package object
 // ResolveIndex resolves the element index i of a sequence of size elements to
 // an offset in [0, size). typeName names the sequence in the error, which
 // shows i as the caller wrote it.
-func ResolveIndex(typeName string, i Integer, size int) (int, error) {
+func ResolveIndex(typeName string, i int64, size int) (int, error) {
 	if n, ok := resolvePosition(i, size, size-1); ok {
 		return n, nil
 	}
@@ -29,7 +29,7 @@ func ResolveIndex(typeName string, i Integer, size int) (int, error) {
 
 // ResolveBound resolves the bound i of a sequence of size elements to an
 // offset in [0, size].
-func ResolveBound(typeName string, i Integer, size int) (int, error) {
+func ResolveBound(typeName string, i int64, size int) (int, error) {
 	if n, ok := resolvePosition(i, size, size); ok {
 		return n, nil
 	}
@@ -39,7 +39,7 @@ func ResolveBound(typeName string, i Integer, size int) (int, error) {
 // ClampBound resolves the slice end i of a sequence of size elements to an
 // offset in [0, size]: a negative i counts from the end, and the result is
 // moved to 0 or size when it falls outside.
-func ClampBound(i Integer, size int) int {
+func ClampBound(i int64, size int) int {
 	n := int64(i)
 	if n < 0 {
 		n += int64(size)
@@ -55,7 +55,7 @@ func ClampBound(i Integer, size int) int {
 
 // resolvePosition counts a negative i from the end and reports whether the
 // result lies in [0, max].
-func resolvePosition(i Integer, size, max int) (int, bool) {
+func resolvePosition(i int64, size, max int) (int, bool) {
 	n := int64(i)
 	if n < 0 {
 		n += int64(size)
@@ -68,8 +68,8 @@ func resolvePosition(i Integer, size, max int) (int, bool) {
 
 // indexArg checks that index, the operand of `x[index]` on a sequence, is an
 // Int.
-func indexArg(typeName string, index Object) (Integer, error) {
-	i, ok := index.(Integer)
+func indexArg(typeName string, index Object) (int64, error) {
+	i, ok := AsInt(index)
 	if !ok {
 		return 0, NewTypeError("%s index must be Int, got %s", typeName, index.TypeName())
 	}

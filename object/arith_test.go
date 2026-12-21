@@ -47,16 +47,16 @@ func TestArithNumeric(t *testing.T) {
 		got  func() (Object, error)
 		want Object
 	}{
-		{"int + int", func() (Object, error) { return Add(Integer(1), Integer(2)) }, Integer(3)},
-		{"int + float", func() (Object, error) { return Add(Integer(1), Float(0.5)) }, Float(1.5)},
-		{"float - int", func() (Object, error) { return Minus(Float(1.5), Integer(1)) }, Float(0.5)},
-		{"int * float", func() (Object, error) { return Multiply(Integer(3), Float(0.5)) }, Float(1.5)},
-		{"int / int truncates", func() (Object, error) { return Divide(Integer(7), Integer(2)) }, Integer(3)},
-		{"int / float", func() (Object, error) { return Divide(Integer(7), Float(2)) }, Float(3.5)},
-		{"int % int", func() (Object, error) { return Modulo(Integer(7), Integer(3)) }, Integer(1)},
-		{"negative int % int", func() (Object, error) { return Modulo(Integer(-7), Integer(3)) }, Integer(-1)},
-		{"int % float", func() (Object, error) { return Modulo(Integer(7), Float(2.5)) }, Float(2)},
-		{"float % int", func() (Object, error) { return Modulo(Float(7.5), Integer(2)) }, Float(1.5)},
+		{"int + int", func() (Object, error) { return Add(NewInt(1), NewInt(2)) }, NewInt(3)},
+		{"int + float", func() (Object, error) { return Add(NewInt(1), Float(0.5)) }, Float(1.5)},
+		{"float - int", func() (Object, error) { return Minus(Float(1.5), NewInt(1)) }, Float(0.5)},
+		{"int * float", func() (Object, error) { return Multiply(NewInt(3), Float(0.5)) }, Float(1.5)},
+		{"int / int truncates", func() (Object, error) { return Divide(NewInt(7), NewInt(2)) }, NewInt(3)},
+		{"int / float", func() (Object, error) { return Divide(NewInt(7), Float(2)) }, Float(3.5)},
+		{"int % int", func() (Object, error) { return Modulo(NewInt(7), NewInt(3)) }, NewInt(1)},
+		{"negative int % int", func() (Object, error) { return Modulo(NewInt(-7), NewInt(3)) }, NewInt(-1)},
+		{"int % float", func() (Object, error) { return Modulo(NewInt(7), Float(2.5)) }, Float(2)},
+		{"float % int", func() (Object, error) { return Modulo(Float(7.5), NewInt(2)) }, Float(1.5)},
 		{"string + string", func() (Object, error) { return Add(String("a"), String("b")) }, String("ab")},
 	}
 	for _, tc := range cases {
@@ -72,8 +72,8 @@ func TestArithNumeric(t *testing.T) {
 }
 
 func TestArithDivideByZero(t *testing.T) {
-	for _, divisor := range []Object{Integer(0), Float(0)} {
-		for _, dividend := range []Object{Integer(1), Float(1)} {
+	for _, divisor := range []Object{NewInt(0), Float(0)} {
+		for _, dividend := range []Object{NewInt(1), Float(1)} {
 			_, err := Divide(dividend, divisor)
 			if !errors.Is(err, ZeroDivisionError) {
 				t.Errorf("%s / %s: error = %v, want ZeroDivisionError", inspect(dividend), inspect(divisor), err)
@@ -83,8 +83,8 @@ func TestArithDivideByZero(t *testing.T) {
 }
 
 func TestArithModuloByZero(t *testing.T) {
-	for _, divisor := range []Object{Integer(0), Float(0)} {
-		for _, dividend := range []Object{Integer(1), Float(1)} {
+	for _, divisor := range []Object{NewInt(0), Float(0)} {
+		for _, dividend := range []Object{NewInt(1), Float(1)} {
 			_, err := Modulo(dividend, divisor)
 			if !errors.Is(err, ZeroDivisionError) {
 				t.Errorf("%s %% %s: error = %v, want ZeroDivisionError", inspect(dividend), inspect(divisor), err)
@@ -96,25 +96,25 @@ func TestArithModuloByZero(t *testing.T) {
 func TestArithReflected(t *testing.T) {
 	right := &rightObj{}
 
-	if got, err := Add(Integer(1), right); err != nil || inspect(got) != "radd 1" {
+	if got, err := Add(NewInt(1), right); err != nil || inspect(got) != "radd 1" {
 		t.Errorf("Add = %v, %v; want \"radd 1\"", got, err)
 	}
-	if got, err := Divide(Integer(8), right); err != nil || inspect(got) != "rdiv 8" {
+	if got, err := Divide(NewInt(8), right); err != nil || inspect(got) != "rdiv 8" {
 		t.Errorf("Divide = %v, %v; want \"rdiv 8\"", got, err)
 	}
-	if got, err := Modulo(Integer(8), right); err != nil || inspect(got) != "rmod 8" {
+	if got, err := Modulo(NewInt(8), right); err != nil || inspect(got) != "rmod 8" {
 		t.Errorf("Modulo = %v, %v; want \"rmod 8\"", got, err)
 	}
 
 	// No RMinus at all: the left operand's error stands.
-	_, err := Minus(Integer(1), right)
+	_, err := Minus(NewInt(1), right)
 	if want := "cannot subtract Int and rightObj"; err == nil || err.Error() != want {
 		t.Errorf("Minus error = %v, want %q", err, want)
 	}
 
 	// A reflected method that fails reports its own error, not the left
 	// operand's type error.
-	_, err = Multiply(Integer(1), right)
+	_, err = Multiply(NewInt(1), right)
 	if !errors.Is(err, ValueError) {
 		t.Errorf("Multiply error = %v, want ValueError", err)
 	}
@@ -127,7 +127,7 @@ func TestArithReflectedDeclined(t *testing.T) {
 	if want := "cannot add String and pickyObj"; err == nil || err.Error() != want {
 		t.Fatalf("error = %v, want %q", err, want)
 	}
-	if got, err := Add(Integer(1), &pickyObj{}); err != nil || inspect(got) != "picky" {
+	if got, err := Add(NewInt(1), &pickyObj{}); err != nil || inspect(got) != "picky" {
 		t.Fatalf("Add = %v, %v; want \"picky\"", got, err)
 	}
 }
@@ -135,19 +135,19 @@ func TestArithReflectedDeclined(t *testing.T) {
 func TestArithKeepsNonTypeErrors(t *testing.T) {
 	// Division by zero is not a "these operands do not fit" signal, so it is
 	// never replaced by a reflected attempt.
-	if _, err := Divide(Integer(1), Integer(0)); !errors.Is(err, ZeroDivisionError) {
+	if _, err := Divide(NewInt(1), NewInt(0)); !errors.Is(err, ZeroDivisionError) {
 		t.Fatalf("error = %v, want ZeroDivisionError", err)
 	}
 }
 
 func TestArithBuiltinRepetition(t *testing.T) {
-	got, err := Multiply(Integer(3), String("ab"))
+	got, err := Multiply(NewInt(3), String("ab"))
 	if err != nil || inspect(got) != "ababab" {
 		t.Fatalf("3 * \"ab\" = %v, %v; want \"ababab\"", got, err)
 	}
-	list := &List{Elements: []Object{Integer(1), Integer(2)}}
-	got, err = Multiply(Integer(2), list)
-	eq, eqErr := Equals(got, &List{Elements: []Object{Integer(1), Integer(2), Integer(1), Integer(2)}})
+	list := &List{Elements: []Object{NewInt(1), NewInt(2)}}
+	got, err = Multiply(NewInt(2), list)
+	eq, eqErr := Equals(got, &List{Elements: []Object{NewInt(1), NewInt(2), NewInt(1), NewInt(2)}})
 	if err != nil || eqErr != nil || !eq {
 		t.Fatalf("2 * [1, 2] = %v, %v", got, err)
 	}

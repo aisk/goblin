@@ -38,7 +38,7 @@ func goGzip(t *testing.T, data string) []byte {
 }
 
 func TestRoundTripAndInterop(t *testing.T) {
-	for _, level := range []object.Object{object.Nil, object.Integer(1), object.Integer(9)} {
+	for _, level := range []object.Object{object.Nil, object.NewInt(1), object.NewInt(9)} {
 		call := object.CallArgs{Positional: object.Args{object.String("hello, Goblin")}, Keyword: object.Kwargs{{Name: "level", Value: level}}}
 		packed := modtest.CallModule(t, Execute, "compress", call).(object.Bytes)
 		// Go's own reader (the format gzip(1) writes) reads it back.
@@ -62,7 +62,7 @@ func TestRoundTripAndInterop(t *testing.T) {
 		t.Fatalf("multi-member decompress = %v", back)
 	}
 	empty := modtest.CallModule(t, Execute, "compress", object.CallArgs{Positional: object.Args{object.NewBytes(nil)}})
-	if back := modtest.CallModule(t, Execute, "decompress", object.CallArgs{Positional: object.Args{empty}}); back.(object.Bytes).Size() != object.Integer(0) {
+	if back := modtest.CallModule(t, Execute, "decompress", object.CallArgs{Positional: object.Args{empty}}); back.(object.Bytes).Size() != object.NewInt(0) {
 		t.Fatalf("empty round trip = %v", back)
 	}
 }
@@ -75,10 +75,10 @@ func TestErrors(t *testing.T) {
 		kind *object.Error
 		msg  string
 	}{
-		{"compress", object.CallArgs{Positional: object.Args{object.String("x"), object.Integer(0)}}, object.ValueError, "compress() argument 'level' must be between 1 and 9, got 0"},
-		{"compress", object.CallArgs{Positional: object.Args{object.String("x"), object.Integer(10)}}, object.ValueError, "compress() argument 'level' must be between 1 and 9, got 10"},
+		{"compress", object.CallArgs{Positional: object.Args{object.String("x"), object.NewInt(0)}}, object.ValueError, "compress() argument 'level' must be between 1 and 9, got 0"},
+		{"compress", object.CallArgs{Positional: object.Args{object.String("x"), object.NewInt(10)}}, object.ValueError, "compress() argument 'level' must be between 1 and 9, got 10"},
 		{"compress", object.CallArgs{Positional: object.Args{object.String("x"), object.String("9")}}, object.TypeError, "compress() argument 'level' must be Int or Nil, got String"},
-		{"compress", object.CallArgs{Positional: object.Args{object.Integer(1)}}, object.TypeError, "compress() argument 'data' must be String, Bytes or have a read(size) method, got Int"},
+		{"compress", object.CallArgs{Positional: object.Args{object.NewInt(1)}}, object.TypeError, "compress() argument 'data' must be String, Bytes or have a read(size) method, got Int"},
 		{"decompress", object.CallArgs{Positional: object.Args{object.NewBytes(nil)}}, object.ParseError, "decompress() not gzip data"},
 		{"decompress", object.CallArgs{Positional: object.Args{object.NewBytes([]byte("plain text"))}}, object.ParseError, "decompress() not gzip data"},
 		{"decompress", object.CallArgs{Positional: object.Args{object.NewBytes([]byte("hello"))}}, object.ParseError, "decompress() not gzip data"},
@@ -148,11 +148,11 @@ func pathOf(t *testing.T, err error) string {
 
 func TestOpenRoundTrip(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "report.csv.gz")
-	w := mustCall(t, "open", []object.Object{object.String(path)}, object.KwArg{Name: "write", Value: object.True}, object.KwArg{Name: "level", Value: object.Integer(9)})
+	w := mustCall(t, "open", []object.Object{object.String(path)}, object.KwArg{Name: "write", Value: object.True}, object.KwArg{Name: "level", Value: object.NewInt(9)})
 	if w.(*filestream.File).String() != "<File "+path+">" {
 		t.Fatalf("shows as %v", w)
 	}
-	if n := mustMethod(t, w, "write", object.String("a,b\n")); n != object.Integer(4) {
+	if n := mustMethod(t, w, "write", object.String("a,b\n")); n != object.NewInt(4) {
 		t.Fatalf("write returned %v, want the bytes given", n)
 	}
 	mustMethod(t, w, "write", object.NewBytes([]byte("1,2\nlast")))
@@ -286,7 +286,7 @@ func TestReadLines(t *testing.T) {
 	_, err = object.Collect(mustCall(t, "read_lines", []object.Object{object.String(bad)}))
 	var e *object.Error
 	errors.As(err, &e)
-	if line, _ := e.Field("line"); !errors.Is(err, object.ValueError) || line != object.Integer(3) || pathOf(t, err) != bad {
+	if line, _ := e.Field("line"); !errors.Is(err, object.ValueError) || line != object.NewInt(3) || pathOf(t, err) != bad {
 		t.Fatalf("invalid UTF-8 = %v", err)
 	}
 }
@@ -294,10 +294,10 @@ func TestReadLines(t *testing.T) {
 func TestOpenErrors(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "x.gz")
-	if _, err := call(t, "open", []object.Object{object.String(path)}, object.KwArg{Name: "level", Value: object.Integer(5)}); !errors.Is(err, object.ValueError) {
+	if _, err := call(t, "open", []object.Object{object.String(path)}, object.KwArg{Name: "level", Value: object.NewInt(5)}); !errors.Is(err, object.ValueError) {
 		t.Fatalf("level without write = %v", err)
 	}
-	if _, err := call(t, "open", []object.Object{object.String(path)}, object.KwArg{Name: "write", Value: object.True}, object.KwArg{Name: "level", Value: object.Integer(0)}); err == nil || err.Error() != "open() argument 'level' must be between 1 and 9, got 0" {
+	if _, err := call(t, "open", []object.Object{object.String(path)}, object.KwArg{Name: "write", Value: object.True}, object.KwArg{Name: "level", Value: object.NewInt(0)}); err == nil || err.Error() != "open() argument 'level' must be between 1 and 9, got 0" {
 		t.Fatalf("level 0 = %v", err)
 	}
 	if _, err := call(t, "open", []object.Object{object.String(path)}); !errors.Is(err, object.NotExistError) || pathOf(t, err) != path {

@@ -24,12 +24,12 @@ func TestBytesConstructIndexIterateAndDecode(t *testing.T) {
 	if len(b) != 3 {
 		t.Fatalf("byte length = %d, want 3", len(b))
 	}
-	last, err := b.Index(Integer(2))
-	if err != nil || last != Integer(0xa9) {
+	last, err := b.Index(NewInt(2))
+	if err != nil || last != NewInt(int64(0xa9)) {
 		t.Fatalf("last byte = %v, %v; want 169", last, err)
 	}
 	elements, _ := b.Iter()
-	if len(elements) != 3 || elements[0] != Integer('h') {
+	if len(elements) != 3 || elements[0] != NewInt(int64('h')) {
 		t.Fatalf("iteration = %#v", elements)
 	}
 	decoded, err := b.Decode(CallArgs{})
@@ -39,7 +39,7 @@ func TestBytesConstructIndexIterateAndDecode(t *testing.T) {
 }
 
 func TestBytesRejectInvalidValuesAndUTF8(t *testing.T) {
-	_, err := BytesConstructor(CallArgs{Positional: Args{&List{Elements: []Object{Integer(256)}}}})
+	_, err := BytesConstructor(CallArgs{Positional: Args{&List{Elements: []Object{NewInt(256)}}}})
 	if err == nil {
 		t.Fatal("Bytes([256]) should fail")
 	}
@@ -53,13 +53,13 @@ func TestBytesSearchMethodsAcceptStringAndKeywords(t *testing.T) {
 	if got := callBytesMethod(t, b, "contains", CallArgs{Keyword: Kwargs{{Name: "value", Value: String("two")}}}); got != True {
 		t.Fatalf("contains = %v", got)
 	}
-	if got := callBytesMethod(t, b, "count", CallArgs{Positional: Args{Bytes("one")}}); got != Integer(2) {
+	if got := callBytesMethod(t, b, "count", CallArgs{Positional: Args{Bytes("one")}}); got != NewInt(2) {
 		t.Fatalf("count = %v", got)
 	}
-	if got := callBytesMethod(t, b, "index", CallArgs{Positional: Args{String("one")}, Keyword: Kwargs{{Name: "start", Value: Integer(1)}}}); got != Integer(8) {
+	if got := callBytesMethod(t, b, "index", CallArgs{Positional: Args{String("one")}, Keyword: Kwargs{{Name: "start", Value: NewInt(1)}}}); got != NewInt(8) {
 		t.Fatalf("index = %v", got)
 	}
-	if got := callBytesMethod(t, Bytes("hé!"), "index", CallArgs{Positional: Args{String("!")}}); got != Integer(3) {
+	if got := callBytesMethod(t, Bytes("hé!"), "index", CallArgs{Positional: Args{String("!")}}); got != NewInt(3) {
 		t.Fatalf("index counts bytes: %v", got)
 	}
 	if got := callBytesMethod(t, b, "index", CallArgs{Positional: Args{String("x")}}); got != Nil {
@@ -69,13 +69,13 @@ func TestBytesSearchMethodsAcceptStringAndKeywords(t *testing.T) {
 
 func TestBytesReplaceSplitAndCut(t *testing.T) {
 	replaced := callBytesMethod(t, Bytes("a-a-a"), "replace", CallArgs{
-		Positional: Args{String("a"), Bytes("b")}, Keyword: Kwargs{{Name: "count", Value: Integer(2)}},
+		Positional: Args{String("a"), Bytes("b")}, Keyword: Kwargs{{Name: "count", Value: NewInt(2)}},
 	}).(Bytes)
 	if string(replaced) != "b-b-a" {
 		t.Fatalf("replace = %q", replaced)
 	}
 	parts := callBytesMethod(t, Bytes("a,b,c"), "split", CallArgs{
-		Keyword: Kwargs{{Name: "sep", Value: String(",")}, {Name: "count", Value: Integer(1)}},
+		Keyword: Kwargs{{Name: "sep", Value: String(",")}, {Name: "count", Value: NewInt(1)}},
 	}).(*List)
 	if len(parts.Elements) != 2 || string(parts.Elements[1].(Bytes)) != "b,c" {
 		t.Fatalf("split = %#v", parts.Elements)
@@ -101,10 +101,10 @@ func TestBytesReplaceSplitAndCut(t *testing.T) {
 
 func TestBytesHashByContent(t *testing.T) {
 	d := NewDict()
-	if err := d.Set(Bytes("k"), Integer(1)); err != nil {
+	if err := d.Set(Bytes("k"), NewInt(1)); err != nil {
 		t.Fatal(err)
 	}
-	if v, ok, err := d.Get(NewBytes([]byte("k"))); err != nil || !ok || v != Integer(1) {
+	if v, ok, err := d.Get(NewBytes([]byte("k"))); err != nil || !ok || v != NewInt(1) {
 		t.Fatalf("Get = %v, %v, %v", v, ok, err)
 	}
 	if _, ok, _ := d.Get(String("k")); ok {

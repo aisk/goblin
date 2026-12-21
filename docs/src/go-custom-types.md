@@ -48,7 +48,7 @@ func (c *Counter) ToBool() (bool, error) { return c.Value != 0, nil }
 func (c *Counter) GetAttr(name string) (object.Object, error) {
     switch name {
     case "value":
-        return object.Integer(c.Value), nil
+        return object.NewInt(c.Value), nil
     case "increment":
         return &object.Function{Name: "increment", Fn: c.increment}, nil
     default:
@@ -70,7 +70,7 @@ func (c *Counter) increment(args object.CallArgs) (object.Object, error) {
         return nil, object.NewTypeError("increment() takes no arguments")
     }
     c.Value++
-    return object.Integer(c.Value), nil
+    return object.NewInt(c.Value), nil
 }
 ~~~
 
@@ -109,8 +109,8 @@ func (v Vector) Add(other object.Object) (object.Object, error) {
 ~~~
 
 Compare returns a negative value, zero, or a positive value. Iter returns a
-slice of object.Object values. Index must verify that its index is an
-object.Integer and return IndexError for an invalid position.
+slice of object.Object values. Index must verify that its index is an Int,
+with object.AsInt, and return IndexError for an invalid position.
 
 A type whose elements are produced one at a time (lines of a stream, a large
 or unbounded sequence) also implements object.Iterable, whose Iterator method
@@ -142,7 +142,7 @@ func (c Countdown) Iterator() (object.Iterator, error) {
             return nil, false, nil
         }
         n--
-        return object.Integer(n + 1), true, nil
+        return object.NewInt(int64(n + 1)), true, nil
     }), nil
 }
 ~~~
@@ -194,7 +194,7 @@ type Vector struct {
 
 // `2 * v` — scaling reads the same in either operand order.
 func (v Vector) RMultiply(left object.Object) (object.Object, bool, error) {
-    n, ok := left.(object.Integer)
+    n, ok := object.AsInt(left)
     if !ok {
         return nil, false, nil
     }

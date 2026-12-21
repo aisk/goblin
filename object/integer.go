@@ -9,27 +9,25 @@ import (
 	"unicode/utf8"
 )
 
-type Integer int64
+// intValue holds the behavior of an Int. The two representations of an Int
+// (see intrepr.go) delegate to it, so the rules live in one place.
+type intValue int64
 
-var _ Object = Integer(0)
+func (i intValue) ToBool() (bool, error) { return i != 0, nil }
 
-func (i Integer) ToBool() (bool, error) { return i != 0, nil }
-
-func (i Integer) TypeName() string { return "Int" }
-
-func (i Integer) String() string {
+func (i intValue) String() string {
 	return strconv.FormatInt(int64(i), 10)
 }
 
-func (i Integer) ToString() (string, error) { return i.String(), nil }
+func (i intValue) ToString() (string, error) { return i.String(), nil }
 
-func (i Integer) Equals(other Object) (bool, error) {
-	eq, _ := numericEquals(i, other)
+func (i intValue) Equals(other Object) (bool, error) {
+	eq, _ := intEquals(int64(i), other)
 	return eq, nil
 }
 
-func (i Integer) Compare(other Object) (int, error) {
-	if c, ok := numericCompare(i, other); ok {
+func (i intValue) Compare(other Object) (int, error) {
+	if c, ok := intCompare(int64(i), other); ok {
 		if c == unordered {
 			return 0, errUnordered()
 		}
@@ -38,72 +36,72 @@ func (i Integer) Compare(other Object) (int, error) {
 	return 0, NewOperandError(OpCompare, "Int", other)
 }
 
-func (i Integer) Add(other Object) (Object, error) {
-	if result, ok, err := numericAdd(i, other); ok {
+func (i intValue) Add(other Object) (Object, error) {
+	if result, ok, err := intAdd(int64(i), other); ok {
 		return result, err
 	}
 	return nil, NewOperandError(OpAdd, "Int", other)
 }
 
-func (i Integer) Minus(other Object) (Object, error) {
-	if result, ok, err := numericMinus(i, other); ok {
+func (i intValue) Minus(other Object) (Object, error) {
+	if result, ok, err := intMinus(int64(i), other); ok {
 		return result, err
 	}
 	return nil, NewOperandError(OpSubtract, "Int", other)
 }
 
-func (i Integer) Multiply(other Object) (Object, error) {
-	if result, ok, err := numericMultiply(i, other); ok {
+func (i intValue) Multiply(other Object) (Object, error) {
+	if result, ok, err := intMultiply(int64(i), other); ok {
 		return result, err
 	}
 	return nil, NewOperandError(OpMultiply, "Int", other)
 }
 
-func (i Integer) Divide(other Object) (Object, error) {
-	if result, ok, err := numericDivide(i, other); ok {
+func (i intValue) Divide(other Object) (Object, error) {
+	if result, ok, err := intDivide(int64(i), other); ok {
 		return result, err
 	}
 	return nil, NewOperandError(OpDivide, "Int", other)
 }
 
-func (i Integer) Modulo(other Object) (Object, error) {
-	if result, ok, err := numericModulo(i, other); ok {
+func (i intValue) Modulo(other Object) (Object, error) {
+	if result, ok, err := intModulo(int64(i), other); ok {
 		return result, err
 	}
 	return nil, NewOperandError(OpModulo, "Int", other)
 }
 
-// A named int64 type cannot embed NoAssignment and NoReflectedOps, so Integer
+// A named int64 type cannot embed NoAssignment and NoReflectedOps, so an Int
 // declines assignment and the reflected operators itself.
-func (i Integer) SetIndex(Object, Object) (bool, error)  { return false, nil }
-func (i Integer) SetAttr(string, Object) (bool, error)   { return false, nil }
-func (i Integer) RAdd(Object) (Object, bool, error)      { return nil, false, nil }
-func (i Integer) RMinus(Object) (Object, bool, error)    { return nil, false, nil }
-func (i Integer) RMultiply(Object) (Object, bool, error) { return nil, false, nil }
-func (i Integer) RDivide(Object) (Object, bool, error)   { return nil, false, nil }
-func (i Integer) RModulo(Object) (Object, bool, error)   { return nil, false, nil }
+func (i intValue) SetIndex(Object, Object) (bool, error)  { return false, nil }
+func (i intValue) SetAttr(string, Object) (bool, error)   { return false, nil }
+func (i intValue) RAdd(Object) (Object, bool, error)      { return nil, false, nil }
+func (i intValue) RMinus(Object) (Object, bool, error)    { return nil, false, nil }
+func (i intValue) RMultiply(Object) (Object, bool, error) { return nil, false, nil }
+func (i intValue) RDivide(Object) (Object, bool, error)   { return nil, false, nil }
+func (i intValue) RModulo(Object) (Object, bool, error)   { return nil, false, nil }
 
-func (i Integer) Iter() ([]Object, error) {
+func (i intValue) Iter() ([]Object, error) {
 	return nil, Unsupported("Int", ErrFmtNotIterable)
 }
 
-func (i Integer) Index(index Object) (Object, error) {
+func (i intValue) Index(index Object) (Object, error) {
 	return nil, Unsupported("Int", ErrFmtNotIndexable)
 }
 
-func (i Integer) GetAttr(name string) (Object, error) {
-	if fn, ok := intMethods.bind(i, name); ok {
+func (i intValue) GetAttr(name string) (Object, error) {
+	if fn, ok := intMethods.bind(NewInt(int64(i)).(MethodCaller), name); ok {
 		return fn, nil
 	}
 	return nil, NewAttributeError("Int has no attribute '%s'", name)
 }
 
-func (i Integer) Attributes() []string { return intMethods.attributes() }
+func (i intValue) Attributes() []string { return intMethods.attributes() }
 
 var intMethods = newMethodTable("to_char")
 
 // ToChar returns the one-character String whose code point is the receiver.
-func (i Integer) ToChar(args CallArgs) (Object, error) {
+func (i intValue) ToChar(args CallArgs) (Object, error) {
 	if err := RequireNoArgs("to_char", args); err != nil {
 		return nil, err
 	}
@@ -120,7 +118,7 @@ var IntConstructorFn = &Function{Name: "Int", Fn: IntConstructor}
 
 func IntConstructor(args CallArgs) (Object, error) {
 	ap := NewArgParser("Int", args)
-	value := ap.AnyOr("value", Integer(0))
+	value := ap.AnyOr("value", NewInt(0))
 	base, hasBase := ap.OptionalInt("base")
 	if err := ap.Finish(); err != nil {
 		return nil, err
@@ -148,14 +146,14 @@ func IntConstructor(args CallArgs) (Object, error) {
 		if f < math.MinInt64 || f >= -math.MinInt64 {
 			return nil, NewOverflowError("Int() value out of range: %s", v.String())
 		}
-		return Integer(int64(f)), nil
+		return NewInt(int64(f)), nil
 	case String:
 		return parseInt(v, 10, "")
 	case Bool:
 		if bool(v) {
-			return Integer(1), nil
+			return NewInt(1), nil
 		}
-		return Integer(0), nil
+		return NewInt(0), nil
 	default:
 		return nil, NewTypeError("Int() argument 'value' must be String, Int, Float or Bool, got %s", value.TypeName())
 	}
@@ -172,5 +170,5 @@ func parseInt(text String, base int, what string) (Object, error) {
 	if err != nil {
 		return nil, NewValueError("Int() invalid literal for Int%s: %q", what, string(text))
 	}
-	return Integer(n), nil
+	return NewInt(n), nil
 }

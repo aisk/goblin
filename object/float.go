@@ -122,7 +122,7 @@ func FloatConstructor(args CallArgs) (Object, error) {
 	case Float:
 		return v, nil
 	case Integer:
-		return Float(float64(int64(v))), nil
+		return Float(float64(v.Int64())), nil
 	case String:
 		n, err := strconv.ParseFloat(string(v), 64)
 		if err != nil {

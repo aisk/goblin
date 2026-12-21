@@ -221,7 +221,7 @@ func (r *Response) ToString() (string, error)     { return r.String(), nil }
 func (r *Response) GetAttr(name string) (object.Object, error) {
 	switch name {
 	case "status":
-		return object.Integer(r.status), nil
+		return object.NewInt(int64(r.status)), nil
 	case "headers":
 		return r.headers, nil
 	case "body":

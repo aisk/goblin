@@ -21,9 +21,9 @@ func TestStringSearchMethodsUseRuneIndexes(t *testing.T) {
 		want               Object
 	}{
 		{"contains", "goblin", "bl", True},
-		{"count", "banana", "an", Integer(2)},
-		{"count", "日本", "", Integer(3)},
-		{"index", "日本語-日本", "語", Integer(2)},
+		{"count", "banana", "an", NewInt(2)},
+		{"count", "日本", "", NewInt(3)},
+		{"index", "日本語-日本", "語", NewInt(2)},
 		{"index", "日本語", "x", Nil},
 	}
 	for _, tt := range tests {
@@ -32,10 +32,10 @@ func TestStringSearchMethodsUseRuneIndexes(t *testing.T) {
 			t.Errorf("%s: got %v, want %v", tt.method, got, tt.want)
 		}
 	}
-	if got := callStringMethod(t, "日本語-日本", "index", Args{String("日")}, Kwargs{{Name: "start", Value: Integer(1)}}); got != Integer(4) {
+	if got := callStringMethod(t, "日本語-日本", "index", Args{String("日")}, Kwargs{{Name: "start", Value: NewInt(1)}}); got != NewInt(4) {
 		t.Errorf("index from 1 = %v, want 4", got)
 	}
-	if got := callStringMethod(t, "日本語-日本", "index", Args{String("本")}, Kwargs{{Name: "start", Value: Integer(-1)}}); got != Integer(5) {
+	if got := callStringMethod(t, "日本語-日本", "index", Args{String("本")}, Kwargs{{Name: "start", Value: NewInt(-1)}}); got != NewInt(5) {
 		t.Errorf("index from -1 = %v, want 5", got)
 	}
 }
@@ -48,13 +48,13 @@ func TestStringReplaceDefaultsAndKeywords(t *testing.T) {
 	got = callStringMethod(t, "one one one", "replace", nil, Kwargs{
 		{Name: "old", Value: String("one")},
 		{Name: "new", Value: String("two")},
-		{Name: "count", Value: Integer(2)},
+		{Name: "count", Value: NewInt(2)},
 	})
 	if got != String("two two one") {
 		t.Fatalf("named count: got %q", got)
 	}
 	fn, _ := String("x").GetAttr("replace")
-	if _, err := Call(fn, CallArgs{Positional: Args{String("x"), String("y"), Integer(-1)}}); err == nil || err.Error() != "replace() argument 'count' must be non-negative, got -1" {
+	if _, err := Call(fn, CallArgs{Positional: Args{String("x"), String("y"), NewInt(-1)}}); err == nil || err.Error() != "replace() argument 'count' must be non-negative, got -1" {
 		t.Fatalf("negative count error = %v", err)
 	}
 }
@@ -73,17 +73,17 @@ func TestStringSplitCounts(t *testing.T) {
 		}
 	}
 	assertList(callStringMethod(t, "a,b,c", "split", Args{String(",")}, nil), String("a"), String("b"), String("c"))
-	assertList(callStringMethod(t, "a,b,c", "split", Args{String(",")}, Kwargs{{Name: "count", Value: Integer(1)}}), String("a"), String("b,c"))
-	assertList(callStringMethod(t, "a,b,c", "split", Args{String(",")}, Kwargs{{Name: "count", Value: Integer(0)}}), String("a,b,c"))
+	assertList(callStringMethod(t, "a,b,c", "split", Args{String(",")}, Kwargs{{Name: "count", Value: NewInt(1)}}), String("a"), String("b,c"))
+	assertList(callStringMethod(t, "a,b,c", "split", Args{String(",")}, Kwargs{{Name: "count", Value: NewInt(0)}}), String("a,b,c"))
 	assertList(callStringMethod(t, " a\t b\n", "split", nil, nil), String("a"), String("b"))
 	assertList(callStringMethod(t, "  ", "split", nil, nil))
-	assertList(callStringMethod(t, " a  b  c ", "split", Args{Nil, Integer(1)}, nil), String("a"), String("b  c "))
-	assertList(callStringMethod(t, " a ", "split", Args{Nil, Integer(0)}, nil), String("a "))
+	assertList(callStringMethod(t, " a  b  c ", "split", Args{Nil, NewInt(1)}, nil), String("a"), String("b  c "))
+	assertList(callStringMethod(t, " a ", "split", Args{Nil, NewInt(0)}, nil), String("a "))
 	fn, _ := String("x").GetAttr("split")
 	if _, err := Call(fn, CallArgs{Positional: Args{String("")}}); err == nil || err.Error() != "split() separator must not be empty" {
 		t.Fatalf("empty separator error = %v", err)
 	}
-	if _, err := Call(fn, CallArgs{Positional: Args{String(","), Integer(-1)}}); err == nil || err.Error() != "split() argument 'count' must be non-negative, got -1" {
+	if _, err := Call(fn, CallArgs{Positional: Args{String(","), NewInt(-1)}}); err == nil || err.Error() != "split() argument 'count' must be non-negative, got -1" {
 		t.Fatalf("negative count error = %v", err)
 	}
 }

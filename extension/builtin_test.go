@@ -15,7 +15,7 @@ import (
 func TestEprintWritesToStderr(t *testing.T) {
 	stdout, stderr := captureStdio(t, func() {
 		_, err := Eprint(object.CallArgs{
-			Positional: []object.Object{object.String("warn"), object.Integer(7)},
+			Positional: []object.Object{object.String("warn"), object.NewInt(7)},
 		})
 		if err != nil {
 			t.Fatalf("eprint: %v", err)
@@ -44,7 +44,7 @@ func TestEprintEmptyArgsWritesNewline(t *testing.T) {
 func TestPrintWritesToStdout(t *testing.T) {
 	stdout, stderr := captureStdio(t, func() {
 		_, err := Print(object.CallArgs{
-			Positional: []object.Object{object.String("hi"), object.Integer(1)},
+			Positional: []object.Object{object.String("hi"), object.NewInt(1)},
 		})
 		if err != nil {
 			t.Fatalf("print: %v", err)
@@ -140,11 +140,11 @@ func TestRangeForms(t *testing.T) {
 		args object.CallArgs
 		want string
 	}{
-		{"end only", object.CallArgs{Positional: object.Args{object.Integer(3)}}, "[0, 1, 2]"},
-		{"start and end", object.CallArgs{Positional: object.Args{object.Integer(2), object.Integer(4)}}, "[2, 3]"},
-		{"negative end", object.CallArgs{Positional: object.Args{object.Integer(-1)}}, "[]"},
-		{"end keyword", object.CallArgs{Keyword: kw("end", object.Integer(2))}, "[0, 1]"},
-		{"positional start, end keyword", object.CallArgs{Positional: object.Args{object.Integer(1)}, Keyword: kw("end", object.Integer(3))}, "[1, 2]"},
+		{"end only", object.CallArgs{Positional: object.Args{object.NewInt(3)}}, "[0, 1, 2]"},
+		{"start and end", object.CallArgs{Positional: object.Args{object.NewInt(2), object.NewInt(4)}}, "[2, 3]"},
+		{"negative end", object.CallArgs{Positional: object.Args{object.NewInt(-1)}}, "[]"},
+		{"end keyword", object.CallArgs{Keyword: kw("end", object.NewInt(2))}, "[0, 1]"},
+		{"positional start, end keyword", object.CallArgs{Positional: object.Args{object.NewInt(1)}, Keyword: kw("end", object.NewInt(3))}, "[1, 2]"},
 	}
 	for _, test := range tests {
 		got, err := Range(test.args)
@@ -158,7 +158,7 @@ func TestRangeForms(t *testing.T) {
 
 	for _, args := range []object.CallArgs{
 		{},
-		{Keyword: kw("start", object.Integer(1))},
+		{Keyword: kw("start", object.NewInt(1))},
 		{Positional: object.Args{object.String("3")}},
 	} {
 		if _, err := Range(args); err == nil {
@@ -223,7 +223,7 @@ func TestInputErrors(t *testing.T) {
 			t.Errorf("invalid UTF-8: %v", err)
 		}
 	})
-	_, err := Input(object.CallArgs{Positional: object.Args{object.Integer(1)}})
+	_, err := Input(object.CallArgs{Positional: object.Args{object.NewInt(1)}})
 	if err == nil || err.Error() != "input() argument 'prompt' must be String, got Int" || !errors.Is(err, object.TypeError) {
 		t.Errorf("non-String prompt: %v", err)
 	}

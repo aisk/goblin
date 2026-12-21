@@ -42,7 +42,7 @@ func TestExchangeAddsNothing(t *testing.T) {
 
 	client := newClientT(t, kw("headers", dict(str("X-Default"), str("d"), str("User-Agent"), str("client/1"))))
 	method(t, client, "get", args(str(srv.URL+"/set")))
-	if method(t, client, "cookies", args(str(srv.URL))).(*object.Dict).Size() != 1 {
+	if method(t, client, "cookies", args(str(srv.URL))).(*object.Dict).Size() != object.NewInt(1) {
 		t.Fatal("the client kept no cookie")
 	}
 	for _, exchange := range []*object.Function{member(t, "exchange"), get(t, client, "exchange").(*object.Function)} {
@@ -63,11 +63,11 @@ func TestExchangeAddsNothing(t *testing.T) {
 
 	// A 302 and a 404 are returned as they are.
 	moved := call(t, member(t, "exchange"), args(newRequestT(t, "GET", srv.URL+"/moved")))
-	if get(t, moved, "status") != object.Integer(302) || method(t, get(t, moved, "headers"), "get", args(str("location"))) != str("/elsewhere") {
+	if get(t, moved, "status") != object.NewInt(302) || method(t, get(t, moved, "headers"), "get", args(str("location"))) != str("/elsewhere") {
 		t.Fatalf("302 = %v", moved)
 	}
 	missing := call(t, get(t, client, "exchange").(*object.Function), args(newRequestT(t, "GET", srv.URL+"/missing")))
-	if get(t, missing, "status") != object.Integer(404) || text(t, missing) != "nothing here\n" {
+	if get(t, missing, "status") != object.NewInt(404) || text(t, missing) != "nothing here\n" {
 		t.Fatal("404")
 	}
 	// A gzip body is the gzip bytes, content-encoding present; asked for
@@ -80,7 +80,7 @@ func TestExchangeAddsNothing(t *testing.T) {
 	// The request object is not changed.
 	req := newRequestT(t, "GET", srv.URL+"/plain")
 	call(t, member(t, "exchange"), args(req))
-	if get(t, get(t, req, "headers"), "size") != object.Integer(0) {
+	if get(t, get(t, req, "headers"), "size") != object.NewInt(0) {
 		t.Fatal("exchange changed the request's headers")
 	}
 	// Argument errors.
@@ -183,7 +183,7 @@ func TestInterimResponses(t *testing.T) {
 	defer srv.Close()
 	for _, fn := range []string{"exchange", "send"} {
 		resp := call(t, member(t, fn), args(newRequestT(t, "GET", srv.URL)))
-		if get(t, resp, "status") != object.Integer(200) || text(t, resp) != "final" {
+		if get(t, resp, "status") != object.NewInt(200) || text(t, resp) != "final" {
 			t.Fatalf("%s: 103 was not skipped", fn)
 		}
 	}

@@ -201,7 +201,7 @@ func (c *Command) kill(args object.CallArgs) (object.Object, error) {
 func (c *Command) GetAttr(name string) (object.Object, error) {
 	switch name {
 	case "pid":
-		return object.Integer(c.cmd.Process.Pid), nil
+		return object.NewInt(int64(c.cmd.Process.Pid)), nil
 	case "running":
 		return object.Bool(c.running()), nil
 	case "stdin":

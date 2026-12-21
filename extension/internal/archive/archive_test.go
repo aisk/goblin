@@ -91,7 +91,7 @@ func TestMemberProperties(t *testing.T) {
 	if v, _ := dir.GetAttr("name"); v != object.String("docs") {
 		t.Errorf("dir name = %v", v)
 	}
-	if v, _ := dir.GetAttr("size"); v != object.Integer(0) {
+	if v, _ := dir.GetAttr("size"); v != object.NewInt(0) {
 		t.Errorf("dir size = %v", v)
 	}
 	if _, err := MemberType.Function.Call(object.CallArgs{}); err == nil ||

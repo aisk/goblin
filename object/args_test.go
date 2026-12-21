@@ -7,7 +7,7 @@ import (
 
 func TestBindArgumentsSuccess(t *testing.T) {
 	bound, err := BindArguments("f", []string{"a", "b"}, nil, "", "", CallArgs{
-		Positional: Args{Integer(1), Integer(2)},
+		Positional: Args{NewInt(1), NewInt(2)},
 	})
 	if err != nil {
 		t.Fatalf("expected nil error, got %v", err)
@@ -16,14 +16,14 @@ func TestBindArgumentsSuccess(t *testing.T) {
 	if len(bound) != 2 {
 		t.Fatalf("expected 2 bound values, got %d", len(bound))
 	}
-	if bound[0] != Integer(1) || bound[1] != Integer(2) {
+	if bound[0] != NewInt(1) || bound[1] != NewInt(2) {
 		t.Fatalf("unexpected bound values: %#v", bound)
 	}
 }
 
 func TestBindArgumentsTooFewArgs(t *testing.T) {
 	_, err := BindArguments("f", []string{"a", "b"}, nil, "", "", CallArgs{
-		Positional: Args{Integer(1)},
+		Positional: Args{NewInt(1)},
 	})
 	if err == nil {
 		t.Fatalf("expected error, got nil")
@@ -35,7 +35,7 @@ func TestBindArgumentsTooFewArgs(t *testing.T) {
 
 func TestBindArgumentsTooManyArgs(t *testing.T) {
 	_, err := BindArguments("f", []string{"a"}, nil, "", "", CallArgs{
-		Positional: Args{Integer(1), Integer(2)},
+		Positional: Args{NewInt(1), NewInt(2)},
 	})
 	if err == nil {
 		t.Fatalf("expected error, got nil")
@@ -47,24 +47,24 @@ func TestBindArgumentsTooManyArgs(t *testing.T) {
 
 func TestBindArgumentsKeyword(t *testing.T) {
 	bound, err := BindArguments("f", []string{"a", "b"}, nil, "", "", CallArgs{
-		Positional: Args{Integer(1)},
+		Positional: Args{NewInt(1)},
 		Keyword: Kwargs{
-			{Name: "b", Value: Integer(2)},
+			{Name: "b", Value: NewInt(2)},
 		},
 	})
 	if err != nil {
 		t.Fatalf("expected nil error, got %v", err)
 	}
-	if bound[0] != Integer(1) || bound[1] != Integer(2) {
+	if bound[0] != NewInt(1) || bound[1] != NewInt(2) {
 		t.Fatalf("unexpected bound values: %#v", bound)
 	}
 }
 
 func TestBindArgumentsDuplicateValue(t *testing.T) {
 	_, err := BindArguments("f", []string{"a"}, nil, "", "", CallArgs{
-		Positional: Args{Integer(1)},
+		Positional: Args{NewInt(1)},
 		Keyword: Kwargs{
-			{Name: "a", Value: Integer(2)},
+			{Name: "a", Value: NewInt(2)},
 		},
 	})
 	if err == nil {
@@ -78,7 +78,7 @@ func TestBindArgumentsDuplicateValue(t *testing.T) {
 func TestBindArgumentsUnexpectedKeyword(t *testing.T) {
 	_, err := BindArguments("f", []string{"a"}, nil, "", "", CallArgs{
 		Keyword: Kwargs{
-			{Name: "x", Value: Integer(1)},
+			{Name: "x", Value: NewInt(1)},
 		},
 	})
 	if err == nil {
@@ -91,9 +91,9 @@ func TestBindArgumentsUnexpectedKeyword(t *testing.T) {
 
 func TestBindArgumentsVarArgsAndKwArgs(t *testing.T) {
 	bound, err := BindArguments("f", []string{"a"}, nil, "args", "kwargs", CallArgs{
-		Positional: Args{Integer(1), Integer(2), Integer(3)},
+		Positional: Args{NewInt(1), NewInt(2), NewInt(3)},
 		Keyword: Kwargs{
-			{Name: "x", Value: Integer(4)},
+			{Name: "x", Value: NewInt(4)},
 		},
 	})
 	if err != nil {
@@ -114,14 +114,14 @@ func TestBindArgumentsVarArgsAndKwArgs(t *testing.T) {
 }
 
 func TestBindArgumentsDefaultUsed(t *testing.T) {
-	defaults := []ParamDefault{nil, func() (Object, error) { return Integer(42), nil }}
+	defaults := []ParamDefault{nil, func() (Object, error) { return NewInt(42), nil }}
 	bound, err := BindArguments("f", []string{"a", "b"}, defaults, "", "", CallArgs{
-		Positional: Args{Integer(1)},
+		Positional: Args{NewInt(1)},
 	})
 	if err != nil {
 		t.Fatalf("expected nil error, got %v", err)
 	}
-	if bound[0] != Integer(1) || bound[1] != Integer(42) {
+	if bound[0] != NewInt(1) || bound[1] != NewInt(42) {
 		t.Fatalf("unexpected bound values: %#v", bound)
 	}
 }
@@ -130,18 +130,18 @@ func TestBindArgumentsDefaultOverridden(t *testing.T) {
 	called := false
 	defaults := []ParamDefault{nil, func() (Object, error) {
 		called = true
-		return Integer(42), nil
+		return NewInt(42), nil
 	}}
 	bound, err := BindArguments("f", []string{"a", "b"}, defaults, "", "", CallArgs{
-		Positional: Args{Integer(1)},
+		Positional: Args{NewInt(1)},
 		Keyword: Kwargs{
-			{Name: "b", Value: Integer(2)},
+			{Name: "b", Value: NewInt(2)},
 		},
 	})
 	if err != nil {
 		t.Fatalf("expected nil error, got %v", err)
 	}
-	if bound[1] != Integer(2) {
+	if bound[1] != NewInt(2) {
 		t.Fatalf("unexpected bound values: %#v", bound)
 	}
 	if called {
@@ -161,7 +161,7 @@ func TestBindArgumentsDefaultError(t *testing.T) {
 }
 
 func TestBindArgumentsMissingRequiredWithDefaults(t *testing.T) {
-	defaults := []ParamDefault{nil, func() (Object, error) { return Integer(42), nil }}
+	defaults := []ParamDefault{nil, func() (Object, error) { return NewInt(42), nil }}
 	_, err := BindArguments("f", []string{"a", "b"}, defaults, "", "", CallArgs{})
 	if err == nil {
 		t.Fatalf("expected error, got nil")

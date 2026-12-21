@@ -62,8 +62,8 @@ func sliceBounds(obj Object, low, high Object, size int) (lo, hi int, err error)
 	return lo, hi, nil
 }
 
-func sliceBound(obj, bound Object) (Integer, error) {
-	i, ok := bound.(Integer)
+func sliceBound(obj, bound Object) (int64, error) {
+	i, ok := AsInt(bound)
 	if !ok {
 		return 0, NewTypeError("%s slice bound must be Int, got %s", obj.TypeName(), bound.TypeName())
 	}

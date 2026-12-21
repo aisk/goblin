@@ -103,10 +103,11 @@ func (t *Time) shift(seconds object.Object, sign int64) (result object.Object, o
 	var whole, nanos int64
 	switch v := seconds.(type) {
 	case object.Integer:
-		if v < -maxShiftUnix || v > maxShiftUnix {
+		n := v.Int64()
+		if n < -maxShiftUnix || n > maxShiftUnix {
 			return nil, true, errTimeRange()
 		}
-		whole = int64(v) * sign
+		whole = n * sign
 	case object.Float:
 		f := float64(v) * float64(sign)
 		if math.IsNaN(f) || math.IsInf(f, 0) {
@@ -149,29 +150,29 @@ func (t *Time) GetAttr(name string) (object.Object, error) {
 	v := t.Value
 	switch name {
 	case "year":
-		return object.Integer(v.Year()), nil
+		return object.NewInt(int64(v.Year())), nil
 	case "month":
-		return object.Integer(v.Month()), nil
+		return object.NewInt(int64(v.Month())), nil
 	case "day":
-		return object.Integer(v.Day()), nil
+		return object.NewInt(int64(v.Day())), nil
 	case "hour":
-		return object.Integer(v.Hour()), nil
+		return object.NewInt(int64(v.Hour())), nil
 	case "minute":
-		return object.Integer(v.Minute()), nil
+		return object.NewInt(int64(v.Minute())), nil
 	case "second":
-		return object.Integer(v.Second()), nil
+		return object.NewInt(int64(v.Second())), nil
 	case "nanosecond":
-		return object.Integer(v.Nanosecond()), nil
+		return object.NewInt(int64(v.Nanosecond())), nil
 	case "weekday":
 		// ISO 8601: Monday is 1, Sunday 7.
-		return object.Integer((int(v.Weekday())+6)%7 + 1), nil
+		return object.NewInt(int64((int(v.Weekday())+6)%7 + 1)), nil
 	case "unix":
-		return object.Integer(v.Unix()), nil
+		return object.NewInt(v.Unix()), nil
 	case "zone":
 		return object.String(ZoneName(v.Location())), nil
 	case "offset":
 		_, offset := v.Zone()
-		return object.Integer(offset), nil
+		return object.NewInt(int64(offset)), nil
 	case "format":
 		return &object.Function{Name: "format", Fn: t.format}, nil
 	case "to_utc":
@@ -272,7 +273,7 @@ func construct(args object.CallArgs) (object.Object, error) {
 	// roll-over to overflow, so such a part is refused before it is used;
 	// none can give a time in range anyway.
 	for _, part := range []struct {
-		value   object.Integer
+		value   int64
 		seconds float64
 	}{{year, yearSeconds}, {month, yearSeconds / 12}, {day, 86400}, {hour, 3600}, {minute, 60}, {second, 1}} {
 		if math.Abs(float64(part.value))*part.seconds > maxPartSeconds {

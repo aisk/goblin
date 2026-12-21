@@ -307,7 +307,7 @@ func (f *File) Write(args object.CallArgs) (object.Object, error) {
 	if err != nil {
 		return nil, f.ioError("write", "write "+f.where(), err)
 	}
-	return object.Integer(n), nil
+	return object.NewInt(int64(n)), nil
 }
 
 // Close releases the stream; closing it again does nothing.

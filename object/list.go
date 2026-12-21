@@ -15,8 +15,8 @@ type List struct {
 
 var _ Object = &List{}
 
-func (l *List) Size() Integer {
-	return Integer(len(l.Elements))
+func (l *List) Size() Object {
+	return NewInt(int64(len(l.Elements)))
 }
 
 func (l *List) Push(args CallArgs) (Object, error) {
@@ -163,7 +163,7 @@ func (l *List) Count(args CallArgs) (Object, error) {
 			count++
 		}
 	}
-	return Integer(count), nil
+	return NewInt(int64(count)), nil
 }
 
 // IndexOf returns the position of the first element equal to value at or
@@ -183,7 +183,7 @@ func (l *List) IndexOf(args CallArgs) (Object, error) {
 	if err != nil || i < 0 {
 		return Nil, err
 	}
-	return Integer(i), nil
+	return NewInt(int64(i)), nil
 }
 
 // Remove deletes the first element equal to value; without one it does
@@ -305,28 +305,27 @@ func (l *List) Minus(other Object) (Object, error) {
 }
 
 func (l *List) Multiply(other Object) (Object, error) {
-	switch v := other.(type) {
-	case Integer:
-		if int64(v) < 0 {
-			return nil, NewValueError("cannot multiply List by negative number")
-		}
-		if err := checkRepeat(len(l.Elements), v); err != nil {
-			return nil, err
-		}
-		newElements := make([]Object, len(l.Elements)*int(v))
-		for i := 0; i < int(v); i++ {
-			copy(newElements[i*len(l.Elements):], l.Elements)
-		}
-		return &List{Elements: newElements}, nil
-	default:
+	v, ok := AsInt(other)
+	if !ok {
 		return nil, NewOperandError(OpMultiply, "List", other)
 	}
+	if v < 0 {
+		return nil, NewValueError("cannot multiply List by negative number")
+	}
+	if err := checkRepeat(len(l.Elements), v); err != nil {
+		return nil, err
+	}
+	newElements := make([]Object, len(l.Elements)*int(v))
+	for i := 0; i < int(v); i++ {
+		copy(newElements[i*len(l.Elements):], l.Elements)
+	}
+	return &List{Elements: newElements}, nil
 }
 
 // RMultiply repeats the list when it is the right operand, so `2 * [1, 2]`
 // reads the same as `[1, 2] * 2`.
 func (l *List) RMultiply(left Object) (Object, bool, error) {
-	if _, ok := left.(Integer); !ok {
+	if !IsInt(left) {
 		return nil, false, nil
 	}
 	result, err := l.Multiply(left)
@@ -348,7 +347,7 @@ func (l *List) Iter() ([]Object, error) {
 func (l *List) Index(index Object) (Object, error) {
 	// A non-negative in-range Int, the common case, skips the general
 	// resolution, which keeps this small enough to inline into callers.
-	if i, ok := index.(Integer); ok && i >= 0 && int64(i) < int64(len(l.Elements)) {
+	if i, ok := AsInt(index); ok && uint64(i) < uint64(len(l.Elements)) {
 		return l.Elements[i], nil
 	}
 	return l.index(index)
@@ -367,7 +366,7 @@ func (l *List) index(index Object) (Object, error) {
 }
 
 func (l *List) SetIndex(index Object, value Object) (bool, error) {
-	if i, ok := index.(Integer); ok && i >= 0 && int64(i) < int64(len(l.Elements)) {
+	if i, ok := AsInt(index); ok && uint64(i) < uint64(len(l.Elements)) {
 		l.Elements[i] = value
 		return true, nil
 	}

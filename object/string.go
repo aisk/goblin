@@ -21,8 +21,8 @@ const (
 
 // Size returns the length in runes, exposed to Goblin as the read-only
 // property str.size.
-func (s String) Size() Integer {
-	return Integer(utf8.RuneCountInString(string(s)))
+func (s String) Size() Object {
+	return NewInt(int64(utf8.RuneCountInString(string(s))))
 }
 
 func (s String) Upper(args CallArgs) (Object, error) {
@@ -233,13 +233,14 @@ func (s String) Minus(other Object) (Object, error) {
 func (s String) Multiply(other Object) (Object, error) {
 	switch v := other.(type) {
 	case Integer:
-		if v < 0 {
+		n := v.Int64()
+		if n < 0 {
 			return nil, NewValueError("cannot multiply String by negative number")
 		}
-		if err := checkRepeat(len(s), v); err != nil {
+		if err := checkRepeat(len(s), n); err != nil {
 			return nil, err
 		}
-		return String(strings.Repeat(string(s), int(v))), nil
+		return String(strings.Repeat(string(s), int(n))), nil
 	default:
 		return nil, NewOperandError(OpMultiply, "String", other)
 	}
@@ -330,7 +331,7 @@ func (s String) CodePoint() Object {
 		return Nil
 	}
 	r, _ := utf8.DecodeRuneInString(string(s))
-	return Integer(r)
+	return NewInt(int64(r))
 }
 
 var stringMethods = newMethodTable(

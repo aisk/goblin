@@ -128,7 +128,7 @@ func returnsType(want string, result Object) bool {
 	case "Bool":
 		_, ok = result.(Bool)
 	case "Int":
-		_, ok = result.(Integer)
+		ok = IsInt(result)
 	case "String":
 		_, ok = result.(String)
 	}
@@ -286,7 +286,7 @@ func userCompare(v UserValue, other Object) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	return int(r.(Integer)), nil
+	return int(r.(Integer).Int64()), nil
 }
 
 var arithErrFmts = [...]string{
@@ -401,7 +401,7 @@ func userHash(v UserValue) (uint64, error) {
 	if err != nil {
 		return 0, err
 	}
-	return uint64(r.(Integer)), nil
+	return uint64(r.(Integer).Int64()), nil
 }
 
 // structuralShow renders `Name(field=value, ...)`. Values render the way a

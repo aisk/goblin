@@ -152,8 +152,8 @@ func TestReadWrite(t *testing.T) {
 	callErr(t, object.ValueError, `read() "`+bad+`" is not valid UTF-8`, "read", []object.Object{str(bad)})
 	callErr(t, object.NotExistError, `read() cannot open "`+filepath.Join(dir, "nope")+`"`, "read", []object.Object{str(filepath.Join(dir, "nope"))})
 	callErr(t, object.NotExistError, "write() cannot open", "write", []object.Object{str(filepath.Join(dir, "no", "x")), str("")})
-	callErr(t, object.TypeError, "read() argument 'path' must be String or Path, got Int", "read", []object.Object{object.Integer(1)})
-	callErr(t, object.TypeError, "write() argument 'data' must be String, Bytes or have a read(size) method, got Int", "write", []object.Object{str(path), object.Integer(1)})
+	callErr(t, object.TypeError, "read() argument 'path' must be String or Path, got Int", "read", []object.Object{object.NewInt(1)})
+	callErr(t, object.TypeError, "write() argument 'data' must be String, Bytes or have a read(size) method, got Int", "write", []object.Object{str(path), object.NewInt(1)})
 }
 
 type trackedFile struct {
@@ -338,12 +338,12 @@ func TestQuestionsAndStat(t *testing.T) {
 	}
 
 	info := call(t, "stat", str(file))
-	if attr(t, info, "size") != object.Integer(1) || attr(t, info, "is_file") != object.True ||
+	if attr(t, info, "size") != object.NewInt(1) || attr(t, info, "is_file") != object.True ||
 		attr(t, info, "is_dir") != object.False || attr(t, info, "is_symlink") != object.False {
 		t.Fatalf("stat(file) = %v", info)
 	}
 	if runtime.GOOS != "windows" {
-		if attr(t, info, "mode") != object.Integer(0o644) {
+		if attr(t, info, "mode") != object.NewInt(int64(0o644)) {
 			t.Fatalf("mode = %v", attr(t, info, "mode"))
 		}
 	}
@@ -451,7 +451,7 @@ func TestCopyMoveChmod(t *testing.T) {
 	dir := makeTree(t)
 	file := filepath.Join(dir, "b.txt")
 	if runtime.GOOS != "windows" {
-		call(t, "chmod", str(file), object.Integer(0o600))
+		call(t, "chmod", str(file), object.NewInt(int64(0o600)))
 	}
 	copied := filepath.Join(dir, "c.txt")
 	call(t, "copy", str(file), str(copied))
@@ -505,9 +505,9 @@ func TestCopyMoveChmod(t *testing.T) {
 	callErr(t, object.ExistError, "is a directory", "move", []object.Object{str(moved), str(filepath.Join(dir, "a"))})
 	callErr(t, object.NotExistError, "move() cannot move", "move", []object.Object{str(copied), str(moved)})
 
-	callErr(t, object.ValueError, "between 0 and 0o777", "chmod", []object.Object{str(file), object.Integer(0o1000)})
-	callErr(t, object.ValueError, "chmod() argument 'mode' must be between 0 and 0o777, got -0o10", "chmod", []object.Object{str(file), object.Integer(-8)})
-	callErr(t, object.NotExistError, "chmod()", "chmod", []object.Object{str(copied), object.Integer(0o644)})
+	callErr(t, object.ValueError, "between 0 and 0o777", "chmod", []object.Object{str(file), object.NewInt(int64(0o1000))})
+	callErr(t, object.ValueError, "chmod() argument 'mode' must be between 0 and 0o777, got -0o10", "chmod", []object.Object{str(file), object.NewInt(-8)})
+	callErr(t, object.NotExistError, "chmod()", "chmod", []object.Object{str(copied), object.NewInt(int64(0o644))})
 }
 
 // Moving to another file system copies; a symbolic link is moved as the
@@ -575,7 +575,7 @@ func TestFile(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "f.txt")
 	out := callKw(t, "open", []object.Object{str(path)}, kw("write", object.True))
-	if got := method(t, out, "write", str("héllo\nworld\n")); got != object.Integer(13) {
+	if got := method(t, out, "write", str("héllo\nworld\n")); got != object.NewInt(13) {
 		t.Fatalf("write() = %v", got)
 	}
 	if _, err := methodErr(out, "read"); !errors.Is(err, object.ValueError) {
@@ -603,10 +603,10 @@ func TestFile(t *testing.T) {
 	if object.TypeOf(in) != member(t, "File") {
 		t.Fatal("type_of(file) is not fs.File")
 	}
-	if got := method(t, in, "read", object.Integer(2)); !modtest.Equal(got, object.Bytes("h\xc3")) {
+	if got := method(t, in, "read", object.NewInt(2)); !modtest.Equal(got, object.Bytes("h\xc3")) {
 		t.Fatalf("read(2) = %v", got)
 	}
-	if _, err := methodErr(in, "read", object.Integer(-1)); !errors.Is(err, object.ValueError) {
+	if _, err := methodErr(in, "read", object.NewInt(-1)); !errors.Is(err, object.ValueError) {
 		t.Fatalf("read(-1) error = %v", err)
 	}
 	if _, err := methodErr(in, "write", str("x")); !errors.Is(err, object.ValueError) {
@@ -676,7 +676,7 @@ func TestEmptyPath(t *testing.T) {
 		{"copy", "dst", []object.Object{dir, empty}},
 		{"move", "src", []object.Object{empty, dir}},
 		{"move", "dst", []object.Object{dir, empty}},
-		{"chmod", "path", []object.Object{empty, object.Integer(0o644)}},
+		{"chmod", "path", []object.Object{empty, object.NewInt(int64(0o644))}},
 		{"resolve", "path", []object.Object{empty}},
 	} {
 		callErr(t, object.ValueError, c.fn+"() argument '"+c.param+"' must not be empty", c.fn, c.positional)
@@ -728,7 +728,7 @@ func TestPath(t *testing.T) {
 	if method(t, p("a"), "join") == nil {
 		t.Fatal("join() with no segments")
 	}
-	if _, err := methodErr(p("a"), "join", object.Integer(1)); !errors.Is(err, object.TypeError) {
+	if _, err := methodErr(p("a"), "join", object.NewInt(1)); !errors.Is(err, object.TypeError) {
 		t.Fatalf("join(1) error = %v", err)
 	}
 	if text(method(t, p("a/b.txt"), "with_name", str("c.md"))) != "a/c.md" ||
@@ -867,7 +867,7 @@ func checkLineError(t *testing.T, err error, path string, line int) {
 	if !errors.As(err, &goblinErr) || !errors.Is(err, object.ValueError) {
 		t.Fatalf("line error = %v, want a ValueError", err)
 	}
-	if got, _ := goblinErr.Field("line"); got != object.Integer(line) {
+	if got, _ := goblinErr.Field("line"); got != object.NewInt(int64(line)) {
 		t.Fatalf("line = %v, want %d", got, line)
 	}
 	if got, _ := goblinErr.Field("path"); got == nil || got.(*pathvalue.Path).FilePath() != path {

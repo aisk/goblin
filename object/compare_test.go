@@ -22,9 +22,9 @@ func (o *ordObj) Compare(other Object) (int, error) {
 		return 0, NewTypeError("cannot compare ordObj and %s", other.TypeName())
 	}
 	switch {
-	case o.value < int(v):
+	case o.value < int(v.Int64()):
 		return -1, nil
-	case o.value > int(v):
+	case o.value > int(v.Int64()):
 		return 1, nil
 	}
 	return 0, nil
@@ -47,16 +47,16 @@ func TestCompare(t *testing.T) {
 		a, b Object
 		want int
 	}{
-		{"int/int less", Integer(1), Integer(2), -1},
-		{"int/int greater", Integer(2), Integer(1), 1},
-		{"int/float equal", Integer(1), Float(1.0), 0},
+		{"int/int less", NewInt(1), NewInt(2), -1},
+		{"int/int greater", NewInt(2), NewInt(1), 1},
+		{"int/float equal", NewInt(1), Float(1.0), 0},
 		{"string order", String("abc"), String("def"), -1},
-		{"cmp dispatch lhs", obj, Integer(5), -1},
-		{"cmp dispatch rhs (reflected)", Integer(5), obj, 1},
-		{"reflected equal", Integer(3), obj, 0},
-		{"list first difference", &List{Elements: []Object{Integer(1), Integer(3)}}, &List{Elements: []Object{Integer(2)}}, -1},
-		{"list prefix first", &List{Elements: []Object{Integer(1)}}, &List{Elements: []Object{Integer(1), Integer(0)}}, -1},
-		{"list numeric equal", &List{Elements: []Object{Integer(1)}}, &List{Elements: []Object{Float(1.0)}}, 0},
+		{"cmp dispatch lhs", obj, NewInt(5), -1},
+		{"cmp dispatch rhs (reflected)", NewInt(5), obj, 1},
+		{"reflected equal", NewInt(3), obj, 0},
+		{"list first difference", &List{Elements: []Object{NewInt(1), NewInt(3)}}, &List{Elements: []Object{NewInt(2)}}, -1},
+		{"list prefix first", &List{Elements: []Object{NewInt(1)}}, &List{Elements: []Object{NewInt(1), NewInt(0)}}, -1},
+		{"list numeric equal", &List{Elements: []Object{NewInt(1)}}, &List{Elements: []Object{Float(1.0)}}, 0},
 	}
 	for _, tc := range cases {
 		got, err := Compare(tc.a, tc.b)
@@ -89,7 +89,7 @@ func TestCompareKeepsNonTypeErrors(t *testing.T) {
 	// A failure raised inside a user compare is not a "these operands have no
 	// ordering" signal, so there is no reflected retry and the original error
 	// survives.
-	if _, err := Compare(&raisingObj{}, Integer(1)); !errors.Is(err, errBoom) {
+	if _, err := Compare(&raisingObj{}, NewInt(1)); !errors.Is(err, errBoom) {
 		t.Fatalf("error = %v, want %v", err, errBoom)
 	}
 }
@@ -102,7 +102,7 @@ func TestNaNOrdering(t *testing.T) {
 		"<": Less, "<=": LessEqual, ">": Greater, ">=": GreaterEqual,
 	}
 	for name, op := range ops {
-		for _, pair := range [][2]Object{{nan, Integer(1)}, {Integer(1), nan}, {nan, Float(1)}, {Float(1), nan}, {nan, nan}} {
+		for _, pair := range [][2]Object{{nan, NewInt(1)}, {NewInt(1), nan}, {nan, Float(1)}, {Float(1), nan}, {nan, nan}} {
 			if r, err := op(pair[0], pair[1]); err != nil || r {
 				t.Errorf("%s %s %s = %v, %v; want false", inspect(pair[0]), name, inspect(pair[1]), r, err)
 			}
@@ -115,17 +115,17 @@ func TestNaNOrdering(t *testing.T) {
 		}
 	}
 	// Ordinary numbers keep their order, the equal case included.
-	if r, _ := LessEqual(Float(2), Integer(2)); !r {
+	if r, _ := LessEqual(Float(2), NewInt(2)); !r {
 		t.Error("2.0 <= 2 must hold")
 	}
-	if r, _ := GreaterEqual(Integer(3), Float(2.5)); !r {
+	if r, _ := GreaterEqual(NewInt(3), Float(2.5)); !r {
 		t.Error("3 >= 2.5 must hold")
 	}
 	if r, _ := Greater(Float(1), Float(1)); r {
 		t.Error("1.0 > 1.0 must not hold")
 	}
 
-	for _, pair := range [][2]Object{{nan, Integer(1)}, {Integer(1), nan}, {nan, nan}} {
+	for _, pair := range [][2]Object{{nan, NewInt(1)}, {NewInt(1), nan}, {nan, nan}} {
 		if _, err := Compare(pair[0], pair[1]); !errors.Is(err, ValueError) || err.Error() != "cannot order NaN" {
 			t.Errorf("Compare(%s, %s) error = %v", inspect(pair[0]), inspect(pair[1]), err)
 		}
@@ -146,11 +146,11 @@ func TestNaNOrdering(t *testing.T) {
 		t.Errorf("a failed sort changed the list: %v", l)
 	}
 	nanKey := &Function{Name: "k", Fn: func(CallArgs) (Object, error) { return nan, nil }}
-	keyed := &List{Elements: []Object{Integer(2), Integer(1)}}
+	keyed := &List{Elements: []Object{NewInt(2), NewInt(1)}}
 	if _, err := CallMethod(keyed, "sort", CallArgs{Keyword: Kwargs{{Name: "key", Value: nanKey}}}); !errors.Is(err, ValueError) {
 		t.Errorf("sort(key=) with a NaN key: %v", err)
 	}
-	if keyed.Elements[0] != Integer(2) {
+	if keyed.Elements[0] != NewInt(2) {
 		t.Errorf("a failed sort(key=) changed the list: %v", keyed)
 	}
 }

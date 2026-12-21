@@ -194,9 +194,9 @@ func (s FormatSpec) Apply(v Object) (Object, error) {
 	case Integer:
 		switch s.Type {
 		case 'f', 'e':
-			return s.formatFloat(float64(n)), nil
+			return s.formatFloat(float64(n.Int64())), nil
 		}
-		return s.formatInt(int64(n)), nil
+		return s.formatInt(n.Int64()), nil
 	case Float:
 		switch s.Type {
 		case 'd', 'x', 'X', 'b', 'o':

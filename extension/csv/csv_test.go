@@ -122,7 +122,7 @@ func TestParseErrorsCarryPosition(t *testing.T) {
 		}
 		line, _ := e.Field("line")
 		column, _ := e.Field("column")
-		if line != object.Integer(c.line) || column != object.Integer(c.column) {
+		if line != object.NewInt(int64(c.line)) || column != object.NewInt(int64(c.column)) {
 			t.Errorf("%s(%q) data = line %v, column %v", c.fn, c.in, line, column)
 		}
 	}
@@ -140,8 +140,8 @@ func TestSeparatorMustBeOneCharacter(t *testing.T) {
 func TestEncode(t *testing.T) {
 	columns := func(names ...string) object.KwArg { return object.KwArg{Name: "columns", Value: strs(names...)} }
 	people := rows(
-		dict(object.String("name"), object.String("Ada"), object.String("age"), object.Integer(36)),
-		dict(object.String("age"), object.Integer(28), object.String("name"), object.String("Linus")),
+		dict(object.String("name"), object.String("Ada"), object.String("age"), object.NewInt(36)),
+		dict(object.String("age"), object.NewInt(28), object.String("name"), object.String("Linus")),
 		dict(object.String("name"), object.String("Grace")),
 	)
 	cases := []struct {
@@ -151,7 +151,7 @@ func TestEncode(t *testing.T) {
 	}{
 		{rows(), nil, ""},
 		{rows(), []object.KwArg{columns("a", "b")}, "a,b\n"},
-		{rows(strs("name", "note"), rows(object.String("Goblin"), object.String("a,b \"c\""), object.Integer(1), object.Float(2.5), object.True, object.Nil)), nil,
+		{rows(strs("name", "note"), rows(object.String("Goblin"), object.String("a,b \"c\""), object.NewInt(1), object.Float(2.5), object.True, object.Nil)), nil,
 			"name,note\nGoblin,\"a,b \"\"c\"\"\",1,2.5,true,\n"},
 		{people, nil, "name,age\nAda,36\nLinus,28\nGrace,\n"},
 		{people, []object.KwArg{columns("age", "name")}, "age,name\n36,Ada\n28,Linus\n,Grace\n"},
@@ -179,12 +179,12 @@ func TestEncodeErrors(t *testing.T) {
 		kind    *object.Error
 		message string
 	}{
-		{rows(strs("a"), object.Integer(1)), nil, object.TypeError, "encode() row 2 must be List or Dict, got Int"},
+		{rows(strs("a"), object.NewInt(1)), nil, object.TypeError, "encode() row 2 must be List or Dict, got Int"},
 		{rows(rows(strs("x"))), nil, object.TypeError, "encode() row 1 cannot hold a List as a field"},
-		{rows(dict(object.String("a"), object.Integer(1)), dict(object.String("x"), object.Integer(2))), nil, object.ValueError, `encode() row 2 has unknown column "x"`},
+		{rows(dict(object.String("a"), object.NewInt(1)), dict(object.String("x"), object.NewInt(2))), nil, object.ValueError, `encode() row 2 has unknown column "x"`},
 		{rows(dict(object.String("a"), dict())), nil, object.TypeError, "encode() row 1 cannot hold a Dict as a field"},
-		{rows(strs("a"), dict(object.String("a"), object.Integer(1))), nil, object.ValueError, "encode() row 2 is a Dict but the rows before it are Lists; give the columns with columns="},
-		{object.Integer(3), nil, object.TypeError, "encode() argument 'rows' must be iterable, got Int"},
+		{rows(strs("a"), dict(object.String("a"), object.NewInt(1))), nil, object.ValueError, "encode() row 2 is a Dict but the rows before it are Lists; give the columns with columns="},
+		{object.NewInt(3), nil, object.TypeError, "encode() argument 'rows' must be iterable, got Int"},
 		{rows(), []object.KwArg{{Name: "columns", Value: object.String("a")}}, object.TypeError, "encode() argument 'columns' must be List or Nil, got String"},
 	}
 	for _, c := range cases {
@@ -216,7 +216,7 @@ func readable(data string, chunk int, closes *int) object.Object {
 	rest := []byte(data)
 	return &object.Module{Name: "readable", Members: map[string]object.Object{
 		"read": &object.Function{Name: "read", Fn: func(args object.CallArgs) (object.Object, error) {
-			n := min(int(args.Positional[0].(object.Integer)), chunk, len(rest))
+			n := min(int(args.Positional[0].(object.Integer).Int64()), chunk, len(rest))
 			out := object.NewBytes(rest[:n])
 			rest = rest[n:]
 			return out, nil
@@ -296,7 +296,7 @@ func TestReadRowsErrors(t *testing.T) {
 			}
 			line, _ := e.Field("line")
 			column, _ := e.Field("column")
-			if line != object.Integer(c.line) || column != object.Integer(c.column) {
+			if line != object.NewInt(int64(c.line)) || column != object.NewInt(int64(c.column)) {
 				t.Errorf("read_rows(%q) data = line %v, column %v", c.in, line, column)
 			}
 		}
@@ -405,7 +405,7 @@ func TestDecodeRejectsInvalidUTF8(t *testing.T) {
 		}
 		line, _ := e.Field("line")
 		column, _ := e.Field("column")
-		if line != object.Integer(2) || column != object.Integer(4) {
+		if line != object.NewInt(2) || column != object.NewInt(4) {
 			t.Errorf("%s(invalid UTF-8) data = line %v, column %v", fn, line, column)
 		}
 	}

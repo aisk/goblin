@@ -62,7 +62,7 @@ func decode(args object.CallArgs) (object.Object, error) {
 			offset := min(int(corrupt), len(text))
 			position := utf8.RuneCountInString(text[:offset])
 			return nil, object.NewParseError("decode() invalid Base64 at position %d", position).
-				With("position", object.Integer(position))
+				With("position", object.NewInt(int64(position)))
 		}
 		return nil, object.WrapError(object.ParseError, "decode() invalid Base64", err)
 	}

@@ -404,7 +404,7 @@ func (h *Headers) items(args object.CallArgs) (object.Object, error) {
 func (h *Headers) GetAttr(name string) (object.Object, error) {
 	switch name {
 	case "size":
-		return object.Integer(len(h.fields)), nil
+		return object.NewInt(int64(len(h.fields))), nil
 	case "get":
 		return &object.Function{Name: "get", Fn: h.get}, nil
 	case "get_all":

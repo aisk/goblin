@@ -206,27 +206,51 @@ func optionalArgValue[T Object](p *ArgParser, name, want string) (T, bool) {
 	return t, true
 }
 
-// Int returns a required Integer argument.
-func (p *ArgParser) Int(name string) Integer { return argValue[Integer](p, name, "Int") }
+// Int returns a required Int argument.
+func (p *ArgParser) Int(name string) int64 {
+	v, ok := p.required(name)
+	if !ok {
+		return 0
+	}
+	return p.intValue(name, v, "Int", 0)
+}
 
-// IntOr returns an optional Integer argument, or def when absent.
-func (p *ArgParser) IntOr(name string, def Integer) Integer {
-	return argValueOr(p, name, "Int", def)
+// intValue unboxes v, recording a type error naming want when it is no Int.
+func (p *ArgParser) intValue(name string, v Object, want string, def int64) int64 {
+	n, ok := AsInt(v)
+	if !ok {
+		p.typeErr(name, want, v)
+		return def
+	}
+	return n
+}
+
+// IntOr returns an optional Int argument, or def when absent.
+func (p *ArgParser) IntOr(name string, def int64) int64 {
+	v, ok := p.next(name)
+	if !ok {
+		return def
+	}
+	return p.intValue(name, v, "Int", def)
 }
 
 // StartEnd reads the (start, end) pair of range() and every function shaped
 // like it (rand.int): start defaults to 0, and a single positional argument
 // with no keywords is end, not start.
-func (p *ArgParser) StartEnd() (start, end Integer) {
+func (p *ArgParser) StartEnd() (start, end int64) {
 	if len(p.call.Positional)-p.pos == 1 && len(p.call.Keyword) == 0 {
 		return 0, p.Int("end")
 	}
 	return p.IntOr("start", 0), p.Int("end")
 }
 
-// OptionalInt returns an optional Integer and whether it was supplied.
-func (p *ArgParser) OptionalInt(name string) (Integer, bool) {
-	return optionalArgValue[Integer](p, name, "Int")
+// OptionalInt returns an optional Int and whether it was supplied.
+func (p *ArgParser) OptionalInt(name string) (int64, bool) {
+	v, ok := p.next(name)
+	if !ok {
+		return 0, false
+	}
+	return p.intValue(name, v, "Int", 0), true
 }
 
 // Float returns a required Float argument.
@@ -329,8 +353,16 @@ func nullableArgValue[T Object](p *ArgParser, name, want string) (T, bool) {
 
 // NullableInt returns an optional Int argument and whether there is one:
 // leaving it out and passing nil both report false.
-func (p *ArgParser) NullableInt(name string) (Integer, bool) {
-	return nullableArgValue[Integer](p, name, "Int")
+func (p *ArgParser) NullableInt(name string) (int64, bool) {
+	v, ok := p.next(name)
+	if !ok || v == Nil {
+		return 0, false
+	}
+	n, ok := AsInt(v)
+	if !ok {
+		p.typeErr(name, "Int or Nil", v)
+	}
+	return n, ok
 }
 
 // NullableStr returns an optional String argument; see NullableInt.
@@ -399,7 +431,7 @@ func (p *ArgParser) Float64(name string) float64 {
 	v := p.Number(name)
 	switch n := v.(type) {
 	case Integer:
-		return float64(int64(n))
+		return float64(n.Int64())
 	case Float:
 		return float64(n)
 	}
@@ -435,7 +467,7 @@ func (p *ArgParser) timeoutValue(name string, v Object) (time.Duration, bool) {
 	var seconds float64
 	switch n := v.(type) {
 	case Integer:
-		seconds = float64(n)
+		seconds = float64(n.Int64())
 	case Float:
 		seconds = float64(n)
 	default:

@@ -166,7 +166,7 @@ func (d *Dict) CallMethod(name string, args CallArgs) (Object, bool, error) {
 	return nil, false, nil
 }
 
-func (i Integer) CallMethod(name string, args CallArgs) (Object, bool, error) {
+func (i intValue) CallMethod(name string, args CallArgs) (Object, bool, error) {
 	switch name {
 	case "to_char":
 		v, err := i.ToChar(args)

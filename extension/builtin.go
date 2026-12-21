@@ -167,7 +167,7 @@ func Range(args object.CallArgs) (object.Object, error) {
 
 	elements := make([]object.Object, int64(end)-int64(start))
 	for i := int64(start); i < int64(end); i++ {
-		elements[i-int64(start)] = object.Integer(i)
+		elements[i-int64(start)] = object.NewInt(i)
 	}
 
 	return &object.List{Elements: elements}, nil
@@ -273,7 +273,7 @@ func Sum(args object.CallArgs) (object.Object, error) {
 		return nil, err
 	}
 	defer it.Close()
-	var total object.Object = object.Integer(0)
+	var total object.Object = object.NewInt(0)
 	for {
 		item, ok, err := it.Next()
 		if err != nil {
@@ -301,11 +301,11 @@ func Compare(args object.CallArgs) (object.Object, error) {
 	}
 	switch {
 	case c < 0:
-		return object.Integer(-1), nil
+		return object.NewInt(-1), nil
 	case c > 0:
-		return object.Integer(1), nil
+		return object.NewInt(1), nil
 	}
-	return object.Integer(0), nil
+	return object.NewInt(0), nil
 }
 
 // Hash returns the hash a dict files its argument under; see object.Hash.
@@ -319,5 +319,5 @@ func Hash(args object.CallArgs) (object.Object, error) {
 	if err != nil {
 		return nil, err
 	}
-	return object.Integer(int64(h)), nil
+	return object.NewInt(int64(h)), nil
 }

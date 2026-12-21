@@ -7,7 +7,7 @@ import (
 
 func TestRegistry_LoadFirstTime(t *testing.T) {
 	r := NewRegistry()
-	expected := Object(Integer(42))
+	expected := Object(NewInt(42))
 
 	result, err := r.Load("math", func() (Object, error) {
 		return expected, nil
@@ -23,7 +23,7 @@ func TestRegistry_LoadFirstTime(t *testing.T) {
 
 func TestRegistry_LoadCached(t *testing.T) {
 	r := NewRegistry()
-	expected := Object(Integer(42))
+	expected := Object(NewInt(42))
 	callCount := 0
 
 	executor := func() (Object, error) {
@@ -47,8 +47,8 @@ func TestRegistry_LoadCached(t *testing.T) {
 
 func TestRegistry_LoadDifferentPaths(t *testing.T) {
 	r := NewRegistry()
-	modA := Object(Integer(1))
-	modB := Object(Integer(2))
+	modA := Object(NewInt(1))
+	modB := Object(NewInt(2))
 
 	resultA, _ := r.Load("a", func() (Object, error) { return modA, nil })
 	resultB, _ := r.Load("b", func() (Object, error) { return modB, nil })
@@ -91,7 +91,7 @@ func TestRegistry_Get(t *testing.T) {
 		t.Fatal("expected false for missing module")
 	}
 
-	expected := Object(Integer(10))
+	expected := Object(NewInt(10))
 	r.Load("exists", func() (Object, error) { return expected, nil })
 
 	mod, ok := r.Get("exists")

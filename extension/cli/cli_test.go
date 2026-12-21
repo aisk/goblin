@@ -127,8 +127,8 @@ func TestClusterEndingInOption(t *testing.T) {
 }
 
 func TestUsageMessages(t *testing.T) {
-	count := kw("count", object.Integer(1))
-	width := kw("width", object.Integer(0))
+	count := kw("count", object.NewInt(1))
+	width := kw("width", object.NewInt(0))
 	cases := []struct {
 		argv []string
 		pos  object.Args
@@ -188,7 +188,7 @@ func help(t *testing.T, argv []string, pos object.Args, kws ...object.KwArg) str
 
 func TestHelpLayout(t *testing.T) {
 	resize := []object.KwArg{
-		kw("width", construct(t, "Option", object.Args{str("target width in pixels")}, kw("short", str("w")), kw("default", object.Integer(800)))),
+		kw("width", construct(t, "Option", object.Args{str("target width in pixels")}, kw("short", str("w")), kw("default", object.NewInt(800)))),
 		kw("format", construct(t, "Option", nil, kw("choices", strList("png", "jpg")), kw("default", str("png")))),
 		kw("output", construct(t, "Option", object.Args{str("directory to write to")}, kw("short", str("o")), kw("required", object.Bool(true)))),
 		kw("dry_run", object.Bool(false)),
@@ -271,7 +271,7 @@ func TestDeclarationErrors(t *testing.T) {
 	}{
 		{nil, []object.KwArg{kw("x", &object.Dict{})}, object.TypeError, "parse() option 'x' must be false, nil, String, Int, Float, List, Flag, Option or Command, got Dict"},
 		{nil, []object.KwArg{kw("x", object.Bool(true))}, object.ValueError, "parse() option 'x' cannot default to true; declare the opposite flag (no_x=false)"},
-		{object.Args{object.Integer(1)}, nil, object.TypeError, "parse() argument 1 must be String or Arg, got Int"},
+		{object.Args{object.NewInt(1)}, nil, object.TypeError, "parse() argument 1 must be String or Arg, got Int"},
 		{nil, []object.KwArg{kw("Dry-Run", object.Bool(false))}, object.ValueError, "parse() invalid name 'Dry-Run' (use lower case letters, digits and '_')"},
 		{nil, []object.KwArg{kw("a__b", object.Bool(false))}, object.ValueError, "parse() invalid name 'a__b' (use lower case letters, digits and '_')"},
 		{object.Args{str("output")}, []object.KwArg{kw("output", object.Nil)}, object.ValueError, "parse() duplicate name 'output'"},

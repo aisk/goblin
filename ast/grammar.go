@@ -393,13 +393,13 @@ func integerLiteral(x any) (*Literal, error) {
 			// unary minus it is that Int (see NewUnaryOperation), anywhere
 			// else CheckLiterals reports it.
 			if u, uerr := strconv.ParseUint(digits, base, 64); uerr == nil && u == 1<<63 {
-				return &Literal{expressionMixin: exprAt(tokenOf(x).Pos), Value: object.Integer(math.MinInt64), minIntText: text}, nil
+				return &Literal{expressionMixin: exprAt(tokenOf(x).Pos), Value: object.NewInt(int64(math.MinInt64)), minIntText: text}, nil
 			}
 			return nil, fmt.Errorf(errFmtIntRange, text)
 		}
 		return nil, fmt.Errorf("invalid digit in %s literal %s", kind, text)
 	}
-	return &Literal{expressionMixin: exprAt(tokenOf(x).Pos), Value: object.Integer(d)}, nil
+	return &Literal{expressionMixin: exprAt(tokenOf(x).Pos), Value: object.NewInt(d)}, nil
 }
 
 // NewFloatLiteral reads a decimal floating-point literal with an optional

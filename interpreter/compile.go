@@ -639,7 +639,7 @@ func (c *compiler) rangeIteration(call *ast.CallExpression) func(*frame) (object
 			return object.Iterate(v)
 		}
 		if len(values) == 1 {
-			values = object.Args{object.Integer(0), values[0]}
+			values = object.Args{object.NewInt(0), values[0]}
 		}
 		i, end, err := extension.RangeBounds(values[0], values[1])
 		if err != nil {
@@ -649,7 +649,7 @@ func (c *compiler) rangeIteration(call *ast.CallExpression) func(*frame) (object
 			if i >= end {
 				return nil, false, nil
 			}
-			v := object.Integer(i)
+			v := object.NewInt(i)
 			i++
 			return v, true, nil
 		})), nil

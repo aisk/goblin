@@ -49,7 +49,7 @@ func (b Bytes) Minus(Object) (Object, error) {
 	return nil, Unsupported("Bytes", ErrFmtCannotSubtract)
 }
 func (b Bytes) Multiply(other Object) (Object, error) {
-	n, ok := other.(Integer)
+	n, ok := AsInt(other)
 	if !ok {
 		return nil, NewOperandError(OpMultiply, "Bytes", other)
 	}
@@ -99,7 +99,7 @@ func (b Bytes) Iterator() (Iterator, error) {
 		if i >= len(b) {
 			return nil, false, nil
 		}
-		v := Integer(b[i])
+		v := NewInt(int64(b[i]))
 		i++
 		return v, true, nil
 	}), nil
@@ -114,13 +114,13 @@ func (b Bytes) Index(index Object) (Object, error) {
 	if err != nil {
 		return nil, err
 	}
-	return Integer(b[i]), nil
+	return NewInt(int64(b[i])), nil
 }
 
 // Size returns the length in bytes, exposed to Goblin as the read-only
 // property bytes.size.
-func (b Bytes) Size() Integer {
-	return Integer(len(b))
+func (b Bytes) Size() Object {
+	return NewInt(int64(len(b)))
 }
 
 func parseBytesArg(name, param string, args CallArgs) ([]byte, error) {
@@ -271,7 +271,7 @@ func BytesConstructor(args CallArgs) (Object, error) {
 	case *List:
 		result := make([]byte, len(v.Elements))
 		for i, elem := range v.Elements {
-			n, ok := elem.(Integer)
+			n, ok := AsInt(elem)
 			if !ok || n < 0 || n > 255 {
 				return nil, NewValueError("Bytes() element %d must be an integer from 0 to 255", i)
 			}

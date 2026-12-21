@@ -50,14 +50,14 @@ func (errNotExistForTest) Error() string { return "missing" }
 // Call accepts, error kinds included, and names anything else as not
 // callable.
 func TestCallableArguments(t *testing.T) {
-	if !Callable(ValueError) || !Callable(FunctionConstructorFn) || Callable(Integer(1)) {
+	if !Callable(ValueError) || !Callable(FunctionConstructorFn) || Callable(NewInt(1)) {
 		t.Fatal("Callable disagrees with Call")
 	}
 	got, err := FunctionConstructor(CallArgs{Positional: Args{ValueError}})
 	if err != nil || got != ValueError {
 		t.Fatalf("Function(ValueError) = %v, %v; want the kind unchanged", got, err)
 	}
-	if _, err := FunctionConstructor(CallArgs{Positional: Args{Integer(1)}}); err == nil || err.Error() != "Function() argument 'value' must be callable, got Int" {
+	if _, err := FunctionConstructor(CallArgs{Positional: Args{NewInt(1)}}); err == nil || err.Error() != "Function() argument 'value' must be callable, got Int" {
 		t.Fatalf("Function(1): %v", err)
 	}
 	l := &List{Elements: []Object{String("a")}}
@@ -69,7 +69,7 @@ func TestCallableArguments(t *testing.T) {
 	if made.Value != "a" || made.Cause() != ValueError {
 		t.Fatalf("map(ValueError) made %v with cause %v", made, made.Cause())
 	}
-	if _, err := CallMethod(l, "sort", CallArgs{Keyword: Kwargs{{Name: "key", Value: Integer(1)}}}); err == nil || err.Error() != "sort() argument 'key' must be callable or Nil, got Int" {
+	if _, err := CallMethod(l, "sort", CallArgs{Keyword: Kwargs{{Name: "key", Value: NewInt(1)}}}); err == nil || err.Error() != "sort() argument 'key' must be callable or Nil, got Int" {
 		t.Fatalf("sort(key=1): %v", err)
 	}
 	g, err := Spawn(CallArgs{Positional: Args{ValueError, String("x")}})
@@ -79,7 +79,7 @@ func TestCallableArguments(t *testing.T) {
 	if r, err := CallMethod(g, "wait", CallArgs{}); err != nil || r.(*Error).Value != "x" {
 		t.Fatalf("spawn(ValueError, \"x\").wait() = %v, %v", r, err)
 	}
-	if _, err := Spawn(CallArgs{Positional: Args{Integer(1)}}); err == nil || err.Error() != "spawn() first argument must be callable, got Int" {
+	if _, err := Spawn(CallArgs{Positional: Args{NewInt(1)}}); err == nil || err.Error() != "spawn() first argument must be callable, got Int" {
 		t.Fatalf("spawn(1): %v", err)
 	}
 }

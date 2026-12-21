@@ -107,7 +107,7 @@ func (u *URL) port() object.Object {
 	if err != nil {
 		return object.Nil
 	}
-	return object.Integer(n)
+	return object.NewInt(int64(n))
 }
 
 func (u *URL) join(args object.CallArgs) (object.Object, error) {

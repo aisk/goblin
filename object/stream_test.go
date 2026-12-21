@@ -22,7 +22,7 @@ func writerObject(t *testing.T, buffer *strings.Builder, result func(chunk Bytes
 				t.Fatalf("write() received %T, want Bytes", args.Positional[0])
 			}
 			value := result(chunk)
-			if n, ok := value.(Integer); ok {
+			if n, ok := AsInt(value); ok {
 				if n >= 0 && int(n) <= len(chunk) {
 					buffer.Write(chunk[:n])
 				}
@@ -37,7 +37,7 @@ func writerObject(t *testing.T, buffer *strings.Builder, result func(chunk Bytes
 func TestDuckWriterWritesWholeChunk(t *testing.T) {
 	var buffer strings.Builder
 	writer, err := NewDuckWriter("test", "dest", writerObject(t, &buffer, func(chunk Bytes) Object {
-		return Integer(len(chunk))
+		return NewInt(int64(len(chunk)))
 	}))
 	if err != nil {
 		t.Fatalf("NewDuckWriter() error = %v", err)
@@ -55,9 +55,9 @@ func TestDuckWriterLoopsOnPartialWrites(t *testing.T) {
 	var buffer strings.Builder
 	writer, err := NewDuckWriter("test", "dest", writerObject(t, &buffer, func(chunk Bytes) Object {
 		if len(chunk) > 2 {
-			return Integer(2)
+			return NewInt(2)
 		}
-		return Integer(len(chunk))
+		return NewInt(int64(len(chunk)))
 	}))
 	if err != nil {
 		t.Fatalf("NewDuckWriter() error = %v", err)
@@ -87,7 +87,7 @@ func TestDuckWriterAcceptsNilReturn(t *testing.T) {
 
 func TestDuckWriterZeroProgressIsShortWrite(t *testing.T) {
 	var buffer strings.Builder
-	writer, err := NewDuckWriter("test", "dest", writerObject(t, &buffer, func(Bytes) Object { return Integer(0) }))
+	writer, err := NewDuckWriter("test", "dest", writerObject(t, &buffer, func(Bytes) Object { return NewInt(0) }))
 	if err != nil {
 		t.Fatalf("NewDuckWriter() error = %v", err)
 	}
@@ -107,7 +107,7 @@ func TestDuckWriterRejectsBadReturnAndCounts(t *testing.T) {
 	}
 
 	writer, err = NewDuckWriter("test", "dest", writerObject(t, &buffer, func(chunk Bytes) Object {
-		return Integer(len(chunk) + 1)
+		return NewInt(int64(len(chunk) + 1))
 	}))
 	if err != nil {
 		t.Fatalf("NewDuckWriter() error = %v", err)
@@ -118,7 +118,7 @@ func TestDuckWriterRejectsBadReturnAndCounts(t *testing.T) {
 }
 
 func TestDuckWriterRequiresWriteMethod(t *testing.T) {
-	if _, err := NewDuckWriter("write_all", "dest", Integer(1)); err == nil || err.Error() != "write_all() argument 'dest' must have a write(data) method, got Int" {
+	if _, err := NewDuckWriter("write_all", "dest", NewInt(1)); err == nil || err.Error() != "write_all() argument 'dest' must have a write(data) method, got Int" {
 		t.Fatalf("NewDuckWriter() error = %v, want missing write(data) TypeError", err)
 	}
 	notCallable := duckObject(map[string]Object{"write": String("nope")})
@@ -192,7 +192,7 @@ func TestDuckReaderReadsChunksAndCloses(t *testing.T) {
 }
 
 func TestDuckReaderRequiresReadMethod(t *testing.T) {
-	if _, err := NewDuckReader("load", "src", Integer(1)); err == nil || err.Error() != "load() argument 'src' must have a read(size) method, got Int" {
+	if _, err := NewDuckReader("load", "src", NewInt(1)); err == nil || err.Error() != "load() argument 'src' must have a read(size) method, got Int" {
 		t.Fatalf("NewDuckReader() error = %v, want missing read(size) TypeError", err)
 	}
 }

@@ -114,20 +114,21 @@ func Not(v Object) (Object, error) {
 // else is a TypeError.
 func Positive(v Object) (Object, error) {
 	switch v.(type) {
-	case Integer, Float:
+	case *smallInt, *bigInt, Float:
 		return v, nil
 	}
 	return nil, NewTypeError("cannot apply unary + to %s", v.TypeName())
 }
 
 func Negate(v Object) (Object, error) {
-	switch n := v.(type) {
-	case Integer:
-		neg, ok := CheckedNeg(int64(n))
+	if x, ok := AsInt(v); ok {
+		neg, ok := CheckedNeg(x)
 		if !ok {
 			return nil, NewIntegerOverflow()
 		}
-		return Integer(neg), nil
+		return NewInt(neg), nil
+	}
+	switch n := v.(type) {
 	case Float:
 		return Float(-float64(n)), nil
 	case UserValue:

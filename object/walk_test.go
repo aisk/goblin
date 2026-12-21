@@ -9,7 +9,7 @@ import (
 func ints(ns ...int) []Object {
 	out := make([]Object, len(ns))
 	for i, n := range ns {
-		out[i] = Integer(n)
+		out[i] = NewInt(int64(n))
 	}
 	return out
 }
@@ -52,13 +52,13 @@ func TestListWalkEndsWhenTheListShrinks(t *testing.T) {
 	}
 
 	l = &List{Elements: ints(1, 2, 3)}
-	seen = walk(t, l, func() { l.Pop(CallArgs{Positional: Args{Integer(0)}}) })
+	seen = walk(t, l, func() { l.Pop(CallArgs{Positional: Args{NewInt(0)}}) })
 	if !(&List{Elements: seen}).equalInts(1, 3) {
 		t.Fatalf("pop(0) visited %v, want [1 3]", seen)
 	}
 
 	l = &List{Elements: ints(1, 2, 3)}
-	seen = walk(t, l, func() { l.Elements = append(l.Elements, Integer(0)) })
+	seen = walk(t, l, func() { l.Elements = append(l.Elements, NewInt(0)) })
 	if len(seen) != 3 || len(l.Elements) != 6 {
 		t.Fatalf("pushed elements must not be visited: %v, list %v", seen, l)
 	}
@@ -69,7 +69,7 @@ func (l *List) equalInts(ns ...int) bool {
 		return false
 	}
 	for i, n := range ns {
-		if l.Elements[i] != Integer(n) {
+		if l.Elements[i] != NewInt(int64(n)) {
 			return false
 		}
 	}
@@ -115,7 +115,7 @@ func TestSortCallsKeyOnceAndLeavesTheListOnFailure(t *testing.T) {
 	}
 
 	failing := &Function{Name: "key", Fn: func(args CallArgs) (Object, error) {
-		if args.Positional[0] == Integer(1) {
+		if args.Positional[0] == NewInt(1) {
 			return nil, NewValueError("bad key")
 		}
 		return args.Positional[0], nil
@@ -128,8 +128,8 @@ func TestSortCallsKeyOnceAndLeavesTheListOnFailure(t *testing.T) {
 		t.Fatalf("a failing key changed the list: %v", l)
 	}
 
-	l = &List{Elements: []Object{Integer(2), String("a"), Integer(1)}}
-	if _, err := l.sortMethod(CallArgs{}); err == nil || l.Elements[0] != Integer(2) || l.Elements[2] != Integer(1) {
+	l = &List{Elements: []Object{NewInt(2), String("a"), NewInt(1)}}
+	if _, err := l.sortMethod(CallArgs{}); err == nil || l.Elements[0] != NewInt(2) || l.Elements[2] != NewInt(1) {
 		t.Fatalf("a failing comparison changed the list: %v, %v", l, err)
 	}
 
@@ -149,8 +149,8 @@ func TestUnpackAndListCopyAList(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	l.Pop(CallArgs{Positional: Args{Integer(0)}})
-	if items[0] != Integer(1) || items[1] != Integer(2) {
+	l.Pop(CallArgs{Positional: Args{NewInt(0)}})
+	if items[0] != NewInt(1) || items[1] != NewInt(2) {
 		t.Fatalf("Unpack shares the list's storage: %v", items)
 	}
 	l = &List{Elements: ints(1, 2)}
@@ -158,8 +158,8 @@ func TestUnpackAndListCopyAList(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	c.(*List).Elements[0] = Integer(9)
-	if l.Elements[0] != Integer(1) {
+	c.(*List).Elements[0] = NewInt(9)
+	if l.Elements[0] != NewInt(1) {
 		t.Fatal("List(xs) shares xs's storage")
 	}
 }
@@ -172,11 +172,11 @@ func wantError(t *testing.T, err error, kind *Error, text string) {
 }
 
 func TestChanCapacityLimit(t *testing.T) {
-	_, err := ChanConstructor(CallArgs{Positional: Args{Integer(MaxChanCapacity + 1)}})
+	_, err := ChanConstructor(CallArgs{Positional: Args{NewInt(int64(MaxChanCapacity + 1))}})
 	wantError(t, err, ValueError, "Chan() argument 'capacity' must be at most 1000000, got 1000001")
-	_, err = ChanConstructor(CallArgs{Positional: Args{Integer(-1)}})
+	_, err = ChanConstructor(CallArgs{Positional: Args{NewInt(-1)}})
 	wantError(t, err, ValueError, "Chan() argument 'capacity' must be non-negative, got -1")
-	if _, err := ChanConstructor(CallArgs{Positional: Args{Integer(MaxChanCapacity)}}); err != nil {
+	if _, err := ChanConstructor(CallArgs{Positional: Args{NewInt(int64(MaxChanCapacity))}}); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -192,16 +192,16 @@ func TestKeyErrorShowsTheKeyAsAnElement(t *testing.T) {
 	d := NewDict()
 	_, err := d.Index(String("2"))
 	wantError(t, err, KeyError, `key not found: "2"`)
-	_, err = d.Index(Integer(2))
+	_, err = d.Index(NewInt(2))
 	wantError(t, err, KeyError, `key not found: 2`)
 }
 
 func TestDuplicateKeywordNamesTheCallee(t *testing.T) {
 	var call CallArgs
-	if err := call.AddKeyword("a", Integer(1)); err != nil {
+	if err := call.AddKeyword("a", NewInt(1)); err != nil {
 		t.Fatal(err)
 	}
-	if err := call.UnpackKeywords(dictOf("a", Integer(2))); err != nil {
+	if err := call.UnpackKeywords(dictOf("a", NewInt(2))); err != nil {
 		t.Fatal(err)
 	}
 	_, err := BindArguments("f", []string{"a"}, nil, "", "", call)
@@ -223,7 +223,7 @@ func dictOf(key string, value Object) *Dict {
 }
 
 func TestCallAndRaiseNameTheType(t *testing.T) {
-	_, err := Call(Integer(3), CallArgs{})
+	_, err := Call(NewInt(3), CallArgs{})
 	wantError(t, err, TypeError, "Int is not callable")
 	wantError(t, Raise(String("boom")), TypeError, "raise expects an Error, got String")
 }
@@ -231,7 +231,7 @@ func TestCallAndRaiseNameTheType(t *testing.T) {
 func TestSpawnMessagesNameNoParameter(t *testing.T) {
 	_, err := Spawn(CallArgs{Keyword: Kwargs{{Name: "fn", Value: SpawnFn}}})
 	wantError(t, err, TypeError, "spawn() takes the function to run as its first positional argument")
-	_, err = Spawn(CallArgs{Positional: Args{Integer(1)}})
+	_, err = Spawn(CallArgs{Positional: Args{NewInt(1)}})
 	wantError(t, err, TypeError, "spawn() first argument must be callable, got Int")
 	if strings.Contains(err.Error(), "'fn'") {
 		t.Fatal(err)

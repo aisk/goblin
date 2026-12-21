@@ -41,9 +41,9 @@ func TestEquations(t *testing.T) {
 			}
 			return get(t, newClientT(t), name).(*object.Function)
 		}
-		viaGet := text(t, call(t, fn("get"), args(str(srv.URL+"/p?q=1")), kw("headers", h()), kw("timeout", object.Integer(5)), kw("check", object.True)))
-		viaRequest := text(t, call(t, fn("request"), args(str("GET"), str(srv.URL+"/p?q=1")), kw("headers", h()), kw("timeout", object.Integer(5))))
-		viaSend := text(t, call(t, fn("send"), args(newRequestT(t, "GET", srv.URL+"/p?q=1", kw("headers", h()))), kw("timeout", object.Integer(5))))
+		viaGet := text(t, call(t, fn("get"), args(str(srv.URL+"/p?q=1")), kw("headers", h()), kw("timeout", object.NewInt(5)), kw("check", object.True)))
+		viaRequest := text(t, call(t, fn("request"), args(str("GET"), str(srv.URL+"/p?q=1")), kw("headers", h()), kw("timeout", object.NewInt(5))))
+		viaSend := text(t, call(t, fn("send"), args(newRequestT(t, "GET", srv.URL+"/p?q=1", kw("headers", h()))), kw("timeout", object.NewInt(5))))
 		if viaGet != viaRequest || viaRequest != viaSend {
 			t.Fatalf("%s:\nget:\n%s\nrequest:\n%s\nsend:\n%s", on, viaGet, viaRequest, viaSend)
 		}
@@ -54,7 +54,7 @@ func TestEquations(t *testing.T) {
 		}
 	}
 	// The positional order of request is method, url, headers, body.
-	got := text(t, call(t, member(t, "request"), args(str("PUT"), str(srv.URL), dict(str("X-P"), str("1")), str("payload"), object.Integer(5), object.False)))
+	got := text(t, call(t, member(t, "request"), args(str("PUT"), str(srv.URL), dict(str("X-P"), str("1")), str("payload"), object.NewInt(5), object.False)))
 	if !strings.Contains(got, "X-P: 1") || !strings.HasSuffix(got, "payload") {
 		t.Fatalf("positional request = %q", got)
 	}
@@ -232,7 +232,7 @@ func TestSendEqualsItsSteps(t *testing.T) {
 			// Step 3 by hand: the client's store keeps what the server set.
 			client.(*Client).jar.SetCookies(get(t, req, "url").(*urlvalue.URL).Go(), []*stdhttp.Cookie{{Name: name, Value: value, Path: "/"}})
 		}
-		status := int(get(t, reply, "status").(object.Integer))
+		status := int(get(t, reply, "status").(object.Integer).Int64())
 		if !isRedirect(status) {
 			break
 		}
@@ -280,22 +280,22 @@ func TestStatusCheck(t *testing.T) {
 		}
 		_, err := callErr(t, member(t, fn), a)
 		wantErr(t, err, StatusError, fn+"() "+srv.URL+"/gone returned 404 Not Found")
-		if field(t, err, "status") != object.Integer(404) {
+		if field(t, err, "status") != object.NewInt(404) {
 			t.Fatal("status data")
 		}
 		resp := field(t, err, "response")
-		if get(t, resp, "status") != object.Integer(404) || get(t, resp, "url").(interface{ String() string }).String() != srv.URL+"/gone" {
+		if get(t, resp, "status") != object.NewInt(404) || get(t, resp, "url").(interface{ String() string }).String() != srv.URL+"/gone" {
 			t.Fatal("response data")
 		}
 		// The error body was read (and decoded) before the raise.
-		if text(t, resp) != `{"error": "no such user"}` || get(t, get(t, resp, "headers"), "size") == object.Integer(0) {
+		if text(t, resp) != `{"error": "no such user"}` || get(t, get(t, resp, "headers"), "size") == object.NewInt(0) {
 			t.Fatalf("%s: e.response body", fn)
 		}
 		if errors.Is(err, object.IOError) {
 			t.Fatal("StatusError is an IOError")
 		}
 		resp = call(t, member(t, fn), a, kw("check", object.False))
-		if get(t, resp, "status") != object.Integer(404) {
+		if get(t, resp, "status") != object.NewInt(404) {
 			t.Fatal("check=false")
 		}
 	}
@@ -306,7 +306,7 @@ func TestStatusCheck(t *testing.T) {
 		t.Fatal("599 response data")
 	}
 	// exchange never raises it.
-	if get(t, call(t, member(t, "exchange"), args(newRequestT(t, "GET", srv.URL+"/gone"))), "status") != object.Integer(404) {
+	if get(t, call(t, member(t, "exchange"), args(newRequestT(t, "GET", srv.URL+"/gone"))), "status") != object.NewInt(404) {
 		t.Fatal("exchange raised")
 	}
 	if StatusError.Wrapped != object.BaseError {
@@ -364,12 +364,12 @@ func TestCookies(t *testing.T) {
 	}
 	// exchange on that Client sends none and stores none.
 	resp := method(t, site, "exchange", args(newRequestT(t, "GET", srv.URL+"/account")))
-	if get(t, resp, "status") != object.Integer(401) || cookie() != "" {
+	if get(t, resp, "status") != object.NewInt(401) || cookie() != "" {
 		t.Fatalf("exchange sent cookies: %q", cookie())
 	}
 	fresh := newClientT(t)
 	method(t, fresh, "exchange", args(newRequestT(t, "POST", srv.URL+"/login")))
-	if got := method(t, fresh, "cookies", args(str(srv.URL))).(*object.Dict); got.Size() != 0 {
+	if got := method(t, fresh, "cookies", args(str(srv.URL))).(*object.Dict); got.Size() != object.NewInt(0) {
 		t.Fatalf("exchange stored %v", got)
 	}
 	// Restored cookies: per URL, every path, https only over TLS.
@@ -378,13 +378,13 @@ func TestCookies(t *testing.T) {
 		t.Fatal("restored session")
 	}
 	tls := newClientT(t, kw("cookies", dict(str("https://shop.example.test"), dict(str("tls"), str("x")))))
-	if got := method(t, tls, "cookies", args(str("https://shop.example.test/deep/path"))).(*object.Dict); got.Size() != 1 {
+	if got := method(t, tls, "cookies", args(str("https://shop.example.test/deep/path"))).(*object.Dict); got.Size() != object.NewInt(1) {
 		t.Fatal("restored https cookie on another path")
 	}
-	if got := method(t, tls, "cookies", args(str("http://shop.example.test/"))).(*object.Dict); got.Size() != 0 {
+	if got := method(t, tls, "cookies", args(str("http://shop.example.test/"))).(*object.Dict); got.Size() != object.NewInt(0) {
 		t.Fatal("a restored https cookie is sent over http")
 	}
-	if got := method(t, tls, "cookies", args(str("https://other.example.test/"))).(*object.Dict); got.Size() != 0 {
+	if got := method(t, tls, "cookies", args(str("https://other.example.test/"))).(*object.Dict); got.Size() != object.NewInt(0) {
 		t.Fatal("a restored cookie is sent to another host")
 	}
 	cases := []struct {
@@ -392,8 +392,8 @@ func TestCookies(t *testing.T) {
 		msg     string
 	}{
 		{dict(str("session"), str("abc")), "Client() argument 'cookies' values must be Dict, got String"},
-		{dict(object.Integer(1), dict()), "Client() argument 'cookies' keys must be String or URL, got Int"},
-		{dict(str("https://x.test"), dict(str("a"), object.Integer(1))), "Client() argument 'cookies' must map each URL to a Dict of String to String"},
+		{dict(object.NewInt(1), dict()), "Client() argument 'cookies' keys must be String or URL, got Int"},
+		{dict(str("https://x.test"), dict(str("a"), object.NewInt(1))), "Client() argument 'cookies' must map each URL to a Dict of String to String"},
 		{list(), "Client() argument 'cookies' must be Dict or Nil, got List"},
 	}
 	for _, c := range cases {

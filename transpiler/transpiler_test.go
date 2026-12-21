@@ -318,7 +318,7 @@ func g() {
 }
 `)
 		// The local is inferred as an Int, so it is boxed for the call.
-		if !strings.Contains(code, `object.Call(object.Integer(f)`) {
+		if !strings.Contains(code, `object.Call(object.NewInt(f)`) {
 			t.Fatalf("a call through a shadowing local must stay generic\n%s", code)
 		}
 	})
@@ -421,7 +421,7 @@ func TestDirectConstructorLowering(t *testing.T) {
 		code := transpileSource(t, `type Vec(x, y) {}
 print(Vec(1, 2))
 `)
-		if !strings.Contains(code, "_new_Vec_") || !strings.Contains(code, "_new_Vec_1(object.Integer(int64(1)), object.Integer(int64(2)))") {
+		if !strings.Contains(code, "_new_Vec_") || !strings.Contains(code, "_new_Vec_1(object.NewInt(int64(1)), object.NewInt(int64(2)))") {
 			t.Fatalf("expected a direct construction\n%s", code)
 		}
 	})
@@ -554,7 +554,7 @@ func TestRangeForLowering(t *testing.T) {
     for i in range(n) { print(i) }
 }
 `)
-		if !strings.Contains(code, "extension.RangeBounds(object.Integer(0),") {
+		if !strings.Contains(code, "extension.RangeBounds(object.NewInt(0),") {
 			t.Fatalf("expected the boxed bound to go through RangeBounds\n%s", code)
 		}
 	})
@@ -584,7 +584,7 @@ print(xs)
     print(i)
 }
 `)
-		if !strings.Contains(code, "var i object.Object = object.Integer(") {
+		if !strings.Contains(code, "var i object.Object = object.NewInt(") {
 			t.Fatalf("expected the loop variable to stay boxed\n%s", code)
 		}
 	})

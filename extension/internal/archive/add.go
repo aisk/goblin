@@ -133,9 +133,9 @@ func (a *Adder) entry(fn, path, name string, info stdfs.FileInfo) error {
 }
 
 // ModeArg checks the mode= of add_data.
-func ModeArg(fn string, mode object.Integer) error {
+func ModeArg(fn string, mode int64) error {
 	if mode < 0 || mode > 0o777 {
-		return object.RangeArgumentError(fn, "mode", "0", "0o777", OctalText(int64(mode)))
+		return object.RangeArgumentError(fn, "mode", "0", "0o777", OctalText(mode))
 	}
 	return nil
 }

@@ -177,9 +177,10 @@ callbacks measures.** Escape analysis cannot see through `Function.Fn`, so
 each `f(x)` through a value heap-allocates its one-element argument slice,
 and the closure's integer results are boxed.
 
-**Integer results are still boxed.** Go's runtime interns 0–255, so only
-values outside that range allocate. A pre-boxed small-integer table and a
-value-type `object.Object` were both analysed and deliberately deferred.
+**Integer results are no longer boxed** (since this round; see the
+addendum below). An Int in about ±2^43 is now a pointer whose address
+encodes it, inside a reservation of address space that is never touched, so
+boxing one does not allocate.
 
 **The interpreter's scopes are maps.** `goblin run` still spends a large share
 in `mapaccess2_faststr`. Resolving identifiers to `(depth, index)` slots at
@@ -211,6 +212,35 @@ CPython 6–105× — consistent with what these benchmarks report elsewhere, so
 the harness is not skewing anything. The script-shaped four compress every
 column, because there the work is inside each language's string and hash-table
 implementation rather than in its interpreter loop.
+
+## Addendum: tagged small integers
+
+Measured after this round on different hardware (Raspberry Pi 5, Cortex-A76,
+Linux 6.18 arm64, Go 1.27.0), so compare the two columns with each other and
+not with the tables above. Same method, best of 5, both binaries built from
+their own checkout; all four runs of every benchmark printed identical output.
+
+`object.Integer` became a sealed interface over `*smallInt` (the value is the
+pointer's offset from the middle of a 16 TiB `PROT_NONE`/`MAP_NORESERVE`
+reservation, never backed by memory) and the heap cell `*bigInt`. Boxing an Int in
+range costs one add instead of an allocation; peak RSS is unchanged.
+
+| benchmark | build-exe before | build-exe after | run before | run after |
+|---|---:|---:|---:|---:|
+| fib | 22 | 22 | 1551 | 1544 |
+| sieve | 809 | 778 | 2130 | 1567 |
+| mandelbrot | 19 | 19 | 1838 | 1845 |
+| nqueens | 252 | 242 | 2191 | 1994 |
+| matmul | 1035 | 564 | 2286 | 1776 |
+| hanoi | 71 | 29 | 1266 | 1227 |
+| wordfreq | 1725 | 1661 | 2539 | 2203 |
+| objects | 631 | 385 | 3013 | 2533 |
+| callbacks | 583 | 433 | 2592 | 2288 |
+| logparse | 2283 | 2156 | 2560 | 2453 |
+
+fib and mandelbrot were already unboxed in compiled code and do not move.
+mandelbrot's 19 ms was confirmed over 15 runs each (one batch measured 25,
+noise).
 
 ## Reproducing
 

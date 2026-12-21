@@ -235,7 +235,7 @@ func readable(r io.Reader, closed *bool) object.Object {
 		"read": &object.Function{Name: "read", Fn: func(a object.CallArgs) (object.Object, error) {
 			n := 4096
 			if len(a.Positional) > 0 {
-				n = int(a.Positional[0].(object.Integer))
+				n = int(a.Positional[0].(object.Integer).Int64())
 			}
 			buf := make([]byte, n)
 			k, err := r.Read(buf)

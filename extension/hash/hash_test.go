@@ -114,9 +114,9 @@ func TestErrors(t *testing.T) {
 		kind *object.Error
 		msg  string
 	}{
-		{"sha256", object.CallArgs{Positional: object.Args{object.Integer(1)}}, object.TypeError, "sha256() argument 'data' must be String, Bytes or have a read(size) method, got Int"},
+		{"sha256", object.CallArgs{Positional: object.Args{object.NewInt(1)}}, object.TypeError, "sha256() argument 'data' must be String, Bytes or have a read(size) method, got Int"},
 		{"sha256", object.CallArgs{}, object.TypeError, "sha256() missing required argument: 'data'"},
-		{"hmac", object.CallArgs{Positional: object.Args{object.Integer(1), object.String("d")}}, object.TypeError, "hmac() argument 'key' must be String or Bytes, got Int"},
+		{"hmac", object.CallArgs{Positional: object.Args{object.NewInt(1), object.String("d")}}, object.TypeError, "hmac() argument 'key' must be String or Bytes, got Int"},
 		{"hmac", object.CallArgs{Positional: object.Args{object.String("k"), object.String("d"), object.String("sha256")}}, object.ValueError, "hmac() argument 'algorithm' must be hash.md5, hash.sha1, hash.sha256 or hash.sha512"},
 		{"hmac", object.CallArgs{Positional: object.Args{object.String("k"), object.String("d"), &object.Function{Name: "sha256", Fn: sha256.Fn}}}, object.ValueError, "hmac() argument 'algorithm' must be hash.md5, hash.sha1, hash.sha256 or hash.sha512"},
 	}

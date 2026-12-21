@@ -70,7 +70,7 @@ func text(v object.Object) string { s, _ := v.ToString(); return s }
 func ints(args ...int) object.Args {
 	out := make(object.Args, len(args))
 	for i, a := range args {
-		out[i] = object.Integer(a)
+		out[i] = object.NewInt(int64(a))
 	}
 	return out
 }
@@ -78,8 +78,8 @@ func ints(args ...int) object.Args {
 func TestConstants(t *testing.T) {
 	m, _ := Execute()
 	members := m.(*object.Module).Members
-	for name, want := range map[string]object.Integer{"MINUTE": 60, "HOUR": 3600, "DAY": 86400} {
-		if members[name] != want {
+	for name, want := range map[string]int64{"MINUTE": 60, "HOUR": 3600, "DAY": 86400} {
+		if members[name] != object.NewInt(want) {
 			t.Errorf("%s = %v", name, members[name])
 		}
 	}
@@ -98,10 +98,10 @@ func TestShowAndProperties(t *testing.T) {
 		t.Fatalf("Time in a List shows as %s", got)
 	}
 	want := map[string]object.Object{
-		"year": object.Integer(2026), "month": object.Integer(7), "day": object.Integer(19),
-		"hour": object.Integer(9), "minute": object.Integer(30), "second": object.Integer(15),
-		"nanosecond": object.Integer(0), "weekday": object.Integer(7), "unix": object.Integer(1784424615),
-		"zone": str("+08:00"), "offset": object.Integer(28800),
+		"year": object.NewInt(2026), "month": object.NewInt(7), "day": object.NewInt(19),
+		"hour": object.NewInt(9), "minute": object.NewInt(30), "second": object.NewInt(15),
+		"nanosecond": object.NewInt(0), "weekday": object.NewInt(7), "unix": object.NewInt(1784424615),
+		"zone": str("+08:00"), "offset": object.NewInt(28800),
 	}
 	for name, v := range want {
 		if got := attr(t, tm, name); !modtest.Equal(got, v) {
@@ -115,7 +115,7 @@ func TestShowAndProperties(t *testing.T) {
 	if got := text(mustMethod(t, frac, "to_utc")); got != "1969-12-31T23:59:59.75Z" {
 		t.Fatalf("unix(-0.25) = %s", got)
 	}
-	if got := attr(t, frac, "unix"); got != object.Integer(-1) {
+	if got := attr(t, frac, "unix"); got != object.NewInt(-1) {
 		t.Fatalf("unix rounds down, got %v", got)
 	}
 }
@@ -178,7 +178,7 @@ func TestToZoneKeepsInstant(t *testing.T) {
 	if !modtest.Equal(utc, mustMethod(t, meeting, "to_zone", str("UTC"))) {
 		t.Fatal("to_utc() != to_zone(\"UTC\")")
 	}
-	if attr(t, meeting, "offset") != object.Integer(-4*3600) {
+	if attr(t, meeting, "offset") != object.NewInt(int64(-4*3600)) {
 		t.Fatal("New York summer offset")
 	}
 }
@@ -188,8 +188,8 @@ func TestToZoneKeepsInstant(t *testing.T) {
 func TestDaylightSaving(t *testing.T) {
 	ny := kw("zone", str("America/New_York"))
 	before := newTime(t, ints(2026, 3, 8, 1, 59, 59), ny)
-	after, _ := before.Add(object.Integer(1))
-	if text(after) != "2026-03-08T03:00:00-04:00" || attr(t, after, "offset") != object.Integer(-4*3600) {
+	after, _ := before.Add(object.NewInt(1))
+	if text(after) != "2026-03-08T03:00:00-04:00" || attr(t, after, "offset") != object.NewInt(int64(-4*3600)) {
 		t.Fatalf("one second after 01:59:59 EST is %s", text(after))
 	}
 	if got := text(mustMethod(t, before, "format", str("%Z"))); got != "EST" {
@@ -209,7 +209,7 @@ func TestDaylightSaving(t *testing.T) {
 		t.Fatalf("start_of_day = %s", text(start))
 	}
 	// t + DAY is 24 hours; the constructor steps the calendar.
-	plusDay, _ := prev.Add(object.Integer(86400))
+	plusDay, _ := prev.Add(object.NewInt(86400))
 	if text(plusDay) != "2026-03-08T13:00:00-04:00" {
 		t.Fatalf("t + DAY = %s", text(plusDay))
 	}
@@ -226,7 +226,7 @@ func TestDaylightSaving(t *testing.T) {
 		t.Fatalf("midnight to noon on November 1 = %v", d)
 	}
 	firstHalf := mustCall(t, "parse", object.Args{str("2026-11-01T01:30:00-04:00")})
-	secondHalf, _ := firstHalf.Add(object.Integer(3600))
+	secondHalf, _ := firstHalf.Add(object.NewInt(3600))
 	inNY := mustMethod(t, secondHalf, "to_zone", str("America/New_York"))
 	if text(inNY) != "2026-11-01T01:30:00-05:00" {
 		t.Fatalf("second 01:30 = %s", text(inNY))
@@ -288,11 +288,11 @@ func TestRollover(t *testing.T) {
 			t.Errorf("Time%v = %v", parts, err)
 		}
 	}
-	_, err := timevalue.Type.Function.Call(object.CallArgs{Positional: object.Args{object.Integer(2026), object.Float(1), object.Integer(1)}})
+	_, err := timevalue.Type.Function.Call(object.CallArgs{Positional: object.Args{object.NewInt(2026), object.Float(1), object.NewInt(1)}})
 	if !errors.Is(err, object.TypeError) {
 		t.Fatalf("Float month = %v", err)
 	}
-	_, err = timevalue.Type.Function.Call(object.CallArgs{Positional: ints(2026, 1, 1), Keyword: object.Kwargs{kw("nanosecond", object.Integer(1))}})
+	_, err = timevalue.Type.Function.Call(object.CallArgs{Positional: ints(2026, 1, 1), Keyword: object.Kwargs{kw("nanosecond", object.NewInt(1))}})
 	if !errors.Is(err, object.TypeError) {
 		t.Fatalf("nanosecond= is gone, got %v", err)
 	}
@@ -452,7 +452,7 @@ func TestParseLayout(t *testing.T) {
 
 func TestArithmetic(t *testing.T) {
 	start := newTime(t, ints(2026, 7, 19, 9, 30), kw("zone", str("Europe/Paris")))
-	later, _ := start.Add(object.Integer(90))
+	later, _ := start.Add(object.NewInt(90))
 	if text(later) != "2026-07-19T09:31:30+02:00" || attr(t, later, "zone") != str("Europe/Paris") {
 		t.Fatalf("t + 90 = %s", text(later))
 	}
@@ -460,8 +460,8 @@ func TestArithmetic(t *testing.T) {
 	if !ok || text(left) != "2026-07-19T09:30:01.5+02:00" {
 		t.Fatalf("1.5 + t = %v", left)
 	}
-	earlier, _ := start.Minus(object.Integer(3600))
-	if attr(t, earlier, "hour") != object.Integer(8) {
+	earlier, _ := start.Minus(object.NewInt(3600))
+	if attr(t, earlier, "hour") != object.NewInt(8) {
 		t.Fatal("t - 3600")
 	}
 	diff, _ := later.(*timevalue.Time).Minus(start)
@@ -473,16 +473,16 @@ func TestArithmetic(t *testing.T) {
 	if d, _ := far.Minus(near); d != object.Float(283980988800) {
 		t.Fatalf("t - u beyond Duration = %v", d)
 	}
-	if _, err := start.Add(object.Integer(1 << 62)); !errors.Is(err, object.ValueError) {
+	if _, err := start.Add(object.NewInt(int64(1 << 62))); !errors.Is(err, object.ValueError) {
 		t.Fatalf("out of range = %v", err)
 	}
 	// One range for every Time: the years 1 to 9999, what unix accepts.
-	for _, seconds := range []object.Object{object.Float(1e18), object.Integer(300000000000), object.Integer(-70000000000)} {
+	for _, seconds := range []object.Object{object.Float(1e18), object.NewInt(300000000000), object.NewInt(-70000000000)} {
 		if _, err := start.Add(seconds); err == nil || err.Error() != "Time arithmetic result is out of range (years 1 to 9999)" {
 			t.Errorf("t + %v = %v", seconds, err)
 		}
 	}
-	if _, err := far.Minus(object.Integer(-40000000000)); err == nil || !errors.Is(err, object.ValueError) {
+	if _, err := far.Minus(object.NewInt(-40000000000)); err == nil || !errors.Is(err, object.ValueError) {
 		t.Errorf("t - big = %v", err)
 	}
 	if _, err := start.Add(str("soon")); !errors.Is(err, object.TypeError) {
@@ -508,7 +508,7 @@ func TestUnixNowSleep(t *testing.T) {
 	if attr(t, epoch, "zone") != str("local") || text(mustMethod(t, epoch, "to_utc")) != "1970-01-01T00:00:00Z" {
 		t.Fatalf("unix(0) = %s", text(epoch))
 	}
-	for _, bad := range []object.Object{object.Integer(1 << 50), object.Float(1e300)} {
+	for _, bad := range []object.Object{object.NewInt(int64(1 << 50)), object.Float(1e300)} {
 		if _, err := call("unix", object.Args{bad}); !errors.Is(err, object.ValueError) {
 			t.Errorf("unix(%v) = %v", bad, err)
 		}

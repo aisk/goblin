@@ -99,11 +99,11 @@ func (m *Member) GetAttr(name string) (object.Object, error) {
 	case "name":
 		return object.String(m.Display), nil
 	case "size":
-		return object.Integer(m.Size), nil
+		return object.NewInt(m.Size), nil
 	case "modified_at":
 		return timevalue.NewTime(m.ModTime), nil
 	case "mode":
-		return object.Integer(m.Mode), nil
+		return object.NewInt(m.Mode), nil
 	case "is_file":
 		return object.Bool(m.Kind == KindFile), nil
 	case "is_dir":

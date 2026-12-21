@@ -81,7 +81,7 @@ func TestCallingAnErrorMakesOneOfItsKind(t *testing.T) {
 
 	// The built-in members cannot be data names.
 	for _, name := range []string{"traceback", "cause", "wrap", "is"} {
-		_, err := Call(ValueError, CallArgs{Keyword: Kwargs{{Name: name, Value: Integer(1)}}})
+		_, err := Call(ValueError, CallArgs{Keyword: Kwargs{{Name: name, Value: NewInt(1)}}})
 		want := "Error() cannot use '" + name + "' as a data name"
 		if err == nil || err.Error() != want {
 			t.Errorf("%s: error %v, want %q", name, err, want)
@@ -90,7 +90,7 @@ func TestCallingAnErrorMakesOneOfItsKind(t *testing.T) {
 			t.Errorf("%s: the error is not a ValueError", name)
 		}
 	}
-	_, err = Call(BaseError, CallArgs{Keyword: Kwargs{{Name: "cause", Value: Integer(1)}}})
+	_, err = Call(BaseError, CallArgs{Keyword: Kwargs{{Name: "cause", Value: NewInt(1)}}})
 	if err == nil || err.Error() != "Error() cannot use 'cause' as a data name" {
 		t.Errorf("Error(cause=1): %v", err)
 	}
@@ -100,8 +100,8 @@ func TestCallingAnErrorMakesOneOfItsKind(t *testing.T) {
 // through wraps, from the kind an error was made from, and from a native
 // error's kind; the nearest value wins.
 func TestErrorFieldFollowsTheCauseChain(t *testing.T) {
-	kind := NewErrorKind("Retryable", BaseError).With("retry", True).With("attempts", Integer(3))
-	made, err := kind.New(CallArgs{Positional: Args{String("timed out")}, Keyword: Kwargs{{Name: "attempts", Value: Integer(5)}}})
+	kind := NewErrorKind("Retryable", BaseError).With("retry", True).With("attempts", NewInt(3))
+	made, err := kind.New(CallArgs{Positional: Args{String("timed out")}, Keyword: Kwargs{{Name: "attempts", Value: NewInt(5)}}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -114,12 +114,12 @@ func TestErrorFieldFollowsTheCauseChain(t *testing.T) {
 		name  string
 		value Object
 	}{
-		{raised, "attempts", Integer(5)},
+		{raised, "attempts", NewInt(5)},
 		{raised, "retry", True},
-		{wrapped, "attempts", Integer(5)},
+		{wrapped, "attempts", NewInt(5)},
 		{wrapped, "retry", True},
 		{native, "retry", True},
-		{kind, "attempts", Integer(3)},
+		{kind, "attempts", NewInt(3)},
 	}
 	for _, c := range cases {
 		got, err := c.e.GetAttr(c.name)
@@ -151,7 +151,7 @@ func TestErrorMatches(t *testing.T) {
 			t.Errorf("matches %s = %v, %v; want %v", c.kind.Value, got, err, c.want)
 		}
 	}
-	if _, err := ErrorMatches(caught, Integer(1)); err == nil || err.Error() != "catch expects an Error to match, got Int" {
+	if _, err := ErrorMatches(caught, NewInt(1)); err == nil || err.Error() != "catch expects an Error to match, got Int" {
 		t.Errorf("non-Error kind: %v", err)
 	}
 	// The kind is identified through its own stack-frame wrappers too.
@@ -174,7 +174,7 @@ func TestBaseErrorKind(t *testing.T) {
 	if _, err := ValueError.GetAttr("name"); err == nil {
 		t.Error("ValueError.name should be free for data")
 	}
-	v, err := Call(BaseError, CallArgs{Positional: Args{String("plain")}, Keyword: Kwargs{{Name: "code", Value: Integer(2)}}})
+	v, err := Call(BaseError, CallArgs{Positional: Args{String("plain")}, Keyword: Kwargs{{Name: "code", Value: NewInt(2)}}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -182,7 +182,7 @@ func TestBaseErrorKind(t *testing.T) {
 	if plain.Value != "plain" || plain.Cause() != BaseError {
 		t.Fatalf("Error(\"plain\") = %q with cause %v", plain.Value, plain.Cause())
 	}
-	if code, ok := plain.Field("code"); !ok || code != Integer(2) {
+	if code, ok := plain.Field("code"); !ok || code != NewInt(2) {
 		t.Errorf("code = %v, %v", code, ok)
 	}
 	if v, err := Call(BaseError, CallArgs{}); err != nil || v.(*Error).Value != "Error" {
@@ -229,7 +229,7 @@ func TestBaseErrorKind(t *testing.T) {
 	if eq, _ := framed(sentinel).Equals(sentinel); !eq {
 		t.Error("a raised sentinel does not equal itself")
 	}
-	if ok, _ := ErrorMatches(Integer(1), BaseError); ok {
+	if ok, _ := ErrorMatches(NewInt(1), BaseError); ok {
 		t.Error("a value that is not an error matches the base kind")
 	}
 	if TypeOf(plain) != BaseError || TypeOf(BaseError) != BaseError {

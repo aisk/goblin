@@ -58,7 +58,7 @@ func TestArgsAndProgram(t *testing.T) {
 
 func TestValues(t *testing.T) {
 	m := load(t, "x")
-	if m.Members["pid"] != object.Integer(os.Getpid()) {
+	if m.Members["pid"] != object.NewInt(int64(os.Getpid())) {
 		t.Fatal("pid")
 	}
 	if m.Members["platform"] != object.String(runtime.GOOS) {
@@ -82,13 +82,13 @@ func TestValues(t *testing.T) {
 	if _, err := callMethod(t, m.Members["stdin"], "write", object.CallArgs{Positional: object.Args{object.String("x")}}); !errors.Is(err, object.ValueError) {
 		t.Fatalf("stdin.write() error = %v", err)
 	}
-	if _, err := m.Members["exit"].(*object.Function).Call(object.CallArgs{Positional: object.Args{object.Integer(256)}}); !errors.Is(err, object.ValueError) {
+	if _, err := m.Members["exit"].(*object.Function).Call(object.CallArgs{Positional: object.Args{object.NewInt(256)}}); !errors.Is(err, object.ValueError) {
 		t.Fatalf("exit(256) error = %v", err)
 	}
 	// exit raises the exit request the top of the task ends the process
 	// with, after the deferred calls on the way have run.
 	exit := m.Members["exit"].(*object.Function)
-	if _, err := exit.Call(object.CallArgs{Positional: object.Args{object.Integer(3)}}); err == nil {
+	if _, err := exit.Call(object.CallArgs{Positional: object.Args{object.NewInt(3)}}); err == nil {
 		t.Fatal("exit(3) returned")
 	} else if code, ok := object.ExitCode(err); !ok || code != 3 {
 		t.Fatalf("exit(3) error = %v", err)
@@ -160,10 +160,10 @@ func TestEnv(t *testing.T) {
 			t.Errorf("env[%q] = x error = %v, want ValueError", bad, err)
 		}
 	}
-	if err := object.SetIndex(env, object.String(name), object.Integer(1)); !errors.Is(err, object.TypeError) {
+	if err := object.SetIndex(env, object.String(name), object.NewInt(1)); !errors.Is(err, object.TypeError) {
 		t.Fatalf("env[name] = 1 error = %v", err)
 	}
-	if _, err := env.Index(object.Integer(1)); !errors.Is(err, object.TypeError) {
+	if _, err := env.Index(object.NewInt(1)); !errors.Is(err, object.TypeError) {
 		t.Fatalf("env[1] error = %v", err)
 	}
 	if _, err := object.Collect(env); err == nil {

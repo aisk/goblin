@@ -45,9 +45,9 @@ func TestHeadersConstruction(t *testing.T) {
 		msg    string
 	}{
 		{list(list(str("a"), str("b"))), object.TypeError, "Headers() argument 'fields' must be Dict, Headers or Nil, got List"},
-		{dict(object.Integer(1), str("x")), object.TypeError, "Headers() argument 'fields' keys must be String, got Int"},
-		{dict(str("x-count"), object.Integer(3)), object.TypeError, "Headers() argument 'fields' values must be String or List of String, got Int"},
-		{dict(str("x"), list(str("a"), object.Integer(1))), object.TypeError, "Headers() argument 'fields' values must be String or List of String, got List containing Int"},
+		{dict(object.NewInt(1), str("x")), object.TypeError, "Headers() argument 'fields' keys must be String, got Int"},
+		{dict(str("x-count"), object.NewInt(3)), object.TypeError, "Headers() argument 'fields' values must be String or List of String, got Int"},
+		{dict(str("x"), list(str("a"), object.NewInt(1))), object.TypeError, "Headers() argument 'fields' values must be String or List of String, got List containing Int"},
 		{dict(str("a b"), str("x")), object.ValueError, `Headers() invalid header name "a b"`},
 		{dict(str(""), str("x")), object.ValueError, `Headers() invalid header name ""`},
 		{dict(str("a:b"), str("x")), object.ValueError, `Headers() invalid header name "a:b"`},
@@ -67,7 +67,7 @@ func TestHeadersConstruction(t *testing.T) {
 		t.Fatal("tab not kept")
 	}
 	// headers= of a function names that function and its argument.
-	_, err := callErr(t, requestType.Function, args(str("GET"), str("http://x.test")), kw("headers", dict(str("X-Count"), object.Integer(3))))
+	_, err := callErr(t, requestType.Function, args(str("GET"), str("http://x.test")), kw("headers", dict(str("X-Count"), object.NewInt(3))))
 	wantErr(t, err, object.TypeError, "Request() argument 'headers' values must be String or List of String, got Int")
 	_, err = callErr(t, member(t, "request"), args(str("GET"), str("http://x.test")), kw("headers", dict(str("a b"), str("1"))))
 	wantErr(t, err, object.ValueError, `request() invalid header name "a b"`)
@@ -88,7 +88,7 @@ func TestHeadersMembers(t *testing.T) {
 	}
 	_, err := idx("X-Absent")
 	wantErr(t, err, object.KeyError, "key not found: \"X-Absent\"")
-	if _, err := h.Index(object.Integer(1)); err == nil {
+	if _, err := h.Index(object.NewInt(1)); err == nil {
 		t.Fatal("h[1]")
 	}
 	if v := method(t, h, "get", args(str("SET-COOKIE"))); v != str("a=1; Path=/, b=2, x") {
@@ -134,7 +134,7 @@ func TestHeadersMembers(t *testing.T) {
 	if _, err := h.SetIndex(str("a b"), str("x")); err == nil || err.Error() != `invalid header name "a b"` {
 		t.Fatalf("h[bad] = %v", err)
 	}
-	if _, err := h.SetIndex(str("x"), object.Integer(1)); err == nil || err.Error() != "header value must be String or List of String, got Int" {
+	if _, err := h.SetIndex(str("x"), object.NewInt(1)); err == nil || err.Error() != "header value must be String or List of String, got Int" {
 		t.Fatalf("h[x] = 1: %v", err)
 	}
 	// remove: returns the receiver; an absent name is accepted.
@@ -153,7 +153,7 @@ func TestHeadersMembers(t *testing.T) {
 	if v := method(t, h, "items", nil); !modtest.Equal(v, list(list(str("content-type"), str("text/html")), list(str("set-cookie"), str("a=1; Path=/")), list(str("set-cookie"), str("b=2, x")))) {
 		t.Fatalf("items = %v", v)
 	}
-	if get(t, h, "size") != object.Integer(2) {
+	if get(t, h, "size") != object.NewInt(2) {
 		t.Fatal("size")
 	}
 	items, err := object.Collect(h)

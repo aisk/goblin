@@ -182,7 +182,7 @@ func TestParseSmallestInt(t *testing.T) {
 			t.Fatalf("%s: %v", src, err)
 		}
 		lit, ok := mod.Body[0].(*ast.Declare).Value.(*ast.Literal)
-		if !ok || lit.Value != object.Integer(math.MinInt64) || lit.Position().Column != 9 {
+		if v, isInt := object.AsInt(lit.Value); !ok || !isInt || v != math.MinInt64 || lit.Position().Column != 9 {
 			t.Fatalf("%s parsed as %#v", src, mod.Body[0].(*ast.Declare).Value)
 		}
 	}

@@ -26,12 +26,12 @@ func Execute() (object.Object, error) {
 
 // levelArg checks an optional compression level: 1 to 9, or nil for Go's
 // default.
-func levelArg(fn string, level object.Integer, hasLevel bool) (int, error) {
+func levelArg(fn string, level int64, hasLevel bool) (int, error) {
 	if !hasLevel {
 		return gzip.DefaultCompression, nil
 	}
 	if level < gzip.BestSpeed || level > gzip.BestCompression {
-		return 0, object.RangeArgumentError(fn, "level", 1, 9, int64(level))
+		return 0, object.RangeArgumentError(fn, "level", 1, 9, level)
 	}
 	return int(level), nil
 }

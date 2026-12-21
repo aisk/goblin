@@ -14,19 +14,19 @@ func dictKeys(d *Dict) string {
 func TestDictKeepsInsertionOrder(t *testing.T) {
 	d := NewDict()
 	for _, k := range []string{"c", "a", "b"} {
-		d.Set(String(k), Integer(1))
+		d.Set(String(k), NewInt(1))
 	}
 	if got := dictKeys(d); got != `["c", "a", "b"]` {
 		t.Fatalf("keys = %s", got)
 	}
 	// Overwriting keeps the position; removing and writing again moves the
 	// key to the end.
-	d.Set(String("c"), Integer(2))
+	d.Set(String("c"), NewInt(2))
 	if got := dictKeys(d); got != `["c", "a", "b"]` {
 		t.Fatalf("keys after overwrite = %s", got)
 	}
 	d.remove(String("c"))
-	d.Set(String("c"), Integer(3))
+	d.Set(String("c"), NewInt(3))
 	if got := dictKeys(d); got != `["a", "b", "c"]` {
 		t.Fatalf("keys after remove and set = %s", got)
 	}
@@ -69,7 +69,7 @@ func TestDictMatchesAMap(t *testing.T) {
 		if n%3 == 0 {
 			return &collidingKey{n: n}
 		}
-		return Integer(n)
+		return NewInt(int64(n))
 	}
 	for step := 0; step < 20000; step++ {
 		n := rng.Intn(200)
@@ -79,7 +79,7 @@ func TestDictMatchesAMap(t *testing.T) {
 				order = append(order, n)
 			}
 			ref[n] = step
-			if err := d.Set(key(n), Integer(step)); err != nil {
+			if err := d.Set(key(n), NewInt(int64(step))); err != nil {
 				t.Fatal(err)
 			}
 		case 2:
@@ -107,10 +107,10 @@ func TestDictMatchesAMap(t *testing.T) {
 		t.Fatalf("%d entries, want %d", len(entries), len(order))
 	}
 	for i, n := range order {
-		if inspect(entries[i].Key) != fmt.Sprint(n) || entries[i].Value != Integer(ref[n]) {
+		if inspect(entries[i].Key) != fmt.Sprint(n) || entries[i].Value != NewInt(int64(ref[n])) {
 			t.Fatalf("entry %d = %v: %v, want %d: %d", i, entries[i].Key, entries[i].Value, n, ref[n])
 		}
-		if v, ok, _ := d.Get(key(n)); !ok || v != Integer(ref[n]) {
+		if v, ok, _ := d.Get(key(n)); !ok || v != NewInt(int64(ref[n])) {
 			t.Fatalf("Get(%d) = %v, %v", n, v, ok)
 		}
 	}

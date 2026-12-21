@@ -63,11 +63,11 @@ func (q seq) contains(value string) Object { return Bool(strings.Contains(q.text
 
 // count counts non-overlapping occurrences. An empty value occurs at every
 // character boundary, as in Go: one more time than there are characters.
-func (q seq) count(value string) Object { return Integer(strings.Count(q.text, value)) }
+func (q seq) count(value string) Object { return NewInt(int64(strings.Count(q.text, value))) }
 
 // index returns the position of the first occurrence of value at or after
 // the bound start, or nil.
-func (q seq) index(value string, start Integer) (Object, error) {
+func (q seq) index(value string, start int64) (Object, error) {
 	from, err := ResolveBound(q.typeName, start, q.size())
 	if err != nil {
 		return nil, err
@@ -77,13 +77,13 @@ func (q seq) index(value string, start Integer) (Object, error) {
 	if i < 0 {
 		return Nil, nil
 	}
-	return Integer(from + q.position(q.text[byteFrom:byteFrom+i])), nil
+	return NewInt(int64(from + q.position(q.text[byteFrom:byteFrom+i]))), nil
 }
 
 // replace replaces the first count occurrences of old, every one when count
 // is absent. An empty old is refused, as split refuses an empty separator:
 // it would match between every two characters.
-func (q seq) replace(old, new string, count Integer, limited bool) (Object, error) {
+func (q seq) replace(old, new string, count int64, limited bool) (Object, error) {
 	if old == "" {
 		return nil, NewValueError("replace() argument 'old' must not be empty")
 	}
@@ -102,7 +102,7 @@ func (q seq) replace(old, new string, count Integer, limited bool) (Object, erro
 // it splits at runs of whitespace and drops empty pieces; a limited split
 // then keeps the rest of the text, leading whitespace removed, as the last
 // piece.
-func (q seq) split(sep string, hasSep bool, count Integer, limited bool) (Object, error) {
+func (q seq) split(sep string, hasSep bool, count int64, limited bool) (Object, error) {
 	if hasSep && sep == "" {
 		return nil, NewValueError("split() separator must not be empty")
 	}

@@ -8,7 +8,7 @@ package object
 // and then dispatch on both sides. These variants take the integer as it is
 // and answer the numeric cases directly. Every other receiver reaches exactly
 // the boxed call it would have reached anyway, so a user type's Num or
-// Ord impl sees the same Integer operand and produces the same error text.
+// Ord impl sees the same Int operand and produces the same error text.
 //
 // Only the boxed-left, native-right shape has a variant: the operators are
 // not symmetric (`a - b`, and which side's error is reported when neither
@@ -17,41 +17,56 @@ package object
 
 func AddInt(a Object, b int64) (Object, error) {
 	switch lhs := a.(type) {
-	case Integer:
-		if c, ok := CheckedAdd(int64(lhs), b); ok {
-			return Integer(c), nil
+	case *smallInt:
+		if c, ok := CheckedAdd(lhs.Int64(), b); ok {
+			return NewInt(c), nil
 		}
 		return nil, NewIntegerOverflow()
 	case Float:
 		return lhs + Float(b), nil
+	case *bigInt:
+		if c, ok := CheckedAdd(lhs.Int64(), b); ok {
+			return NewInt(c), nil
+		}
+		return nil, NewIntegerOverflow()
 	}
-	return Add(a, Integer(b))
+	return Add(a, NewInt(b))
 }
 
 func MinusInt(a Object, b int64) (Object, error) {
 	switch lhs := a.(type) {
-	case Integer:
-		if c, ok := CheckedSub(int64(lhs), b); ok {
-			return Integer(c), nil
+	case *smallInt:
+		if c, ok := CheckedSub(lhs.Int64(), b); ok {
+			return NewInt(c), nil
 		}
 		return nil, NewIntegerOverflow()
 	case Float:
 		return lhs - Float(b), nil
+	case *bigInt:
+		if c, ok := CheckedSub(lhs.Int64(), b); ok {
+			return NewInt(c), nil
+		}
+		return nil, NewIntegerOverflow()
 	}
-	return Minus(a, Integer(b))
+	return Minus(a, NewInt(b))
 }
 
 func MultiplyInt(a Object, b int64) (Object, error) {
 	switch lhs := a.(type) {
-	case Integer:
-		if c, ok := CheckedMul(int64(lhs), b); ok {
-			return Integer(c), nil
+	case *smallInt:
+		if c, ok := CheckedMul(lhs.Int64(), b); ok {
+			return NewInt(c), nil
 		}
 		return nil, NewIntegerOverflow()
 	case Float:
 		return lhs * Float(b), nil
+	case *bigInt:
+		if c, ok := CheckedMul(lhs.Int64(), b); ok {
+			return NewInt(c), nil
+		}
+		return nil, NewIntegerOverflow()
 	}
-	return Multiply(a, Integer(b))
+	return Multiply(a, NewInt(b))
 }
 
 // DivideInt and ModuloInt keep the zero check on the general path: it is
@@ -59,69 +74,74 @@ func MultiplyInt(a Object, b int64) (Object, error) {
 func DivideInt(a Object, b int64) (Object, error) {
 	if b != 0 {
 		switch lhs := a.(type) {
-		case Integer:
-			if c, ok := CheckedDiv(int64(lhs), b); ok {
-				return Integer(c), nil
+		case *smallInt:
+			if c, ok := CheckedDiv(lhs.Int64(), b); ok {
+				return NewInt(c), nil
 			}
 			return nil, NewIntegerOverflow()
 		case Float:
 			return lhs / Float(b), nil
+		case *bigInt:
+			if c, ok := CheckedDiv(lhs.Int64(), b); ok {
+				return NewInt(c), nil
+			}
+			return nil, NewIntegerOverflow()
 		}
 	}
-	return Divide(a, Integer(b))
+	return Divide(a, NewInt(b))
 }
 
 func ModuloInt(a Object, b int64) (Object, error) {
 	if b != 0 {
-		if lhs, ok := a.(Integer); ok {
-			return lhs % Integer(b), nil
+		if x, ok := AsInt(a); ok {
+			return NewInt(x % b), nil
 		}
 	}
-	return Modulo(a, Integer(b))
+	return Modulo(a, NewInt(b))
 }
 
 // LessInt, LessEqualInt, GreaterInt and GreaterEqualInt are the ordering
 // operators with a native integer on the right.
 func LessInt(a Object, b int64) (bool, error) {
-	if lhs, ok := a.(Integer); ok {
-		return int64(lhs) < b, nil
+	if x, ok := AsInt(a); ok {
+		return x < b, nil
 	}
-	return Less(a, Integer(b))
+	return Less(a, NewInt(b))
 }
 
 func LessEqualInt(a Object, b int64) (bool, error) {
-	if lhs, ok := a.(Integer); ok {
-		return int64(lhs) <= b, nil
+	if x, ok := AsInt(a); ok {
+		return x <= b, nil
 	}
-	return LessEqual(a, Integer(b))
+	return LessEqual(a, NewInt(b))
 }
 
 func GreaterInt(a Object, b int64) (bool, error) {
-	if lhs, ok := a.(Integer); ok {
-		return int64(lhs) > b, nil
+	if x, ok := AsInt(a); ok {
+		return x > b, nil
 	}
-	return Greater(a, Integer(b))
+	return Greater(a, NewInt(b))
 }
 
 func GreaterEqualInt(a Object, b int64) (bool, error) {
-	if lhs, ok := a.(Integer); ok {
-		return int64(lhs) >= b, nil
+	if x, ok := AsInt(a); ok {
+		return x >= b, nil
 	}
-	return GreaterEqual(a, Integer(b))
+	return GreaterEqual(a, NewInt(b))
 }
 
 // EqualsInt is symmetric like Equals, so the transpiler may use it for the
 // native-left shape as well.
 func EqualsInt(a Object, b int64) (bool, error) {
-	if lhs, ok := a.(Integer); ok {
-		return int64(lhs) == b, nil
+	if x, ok := AsInt(a); ok {
+		return x == b, nil
 	}
-	return Equals(a, Integer(b))
+	return Equals(a, NewInt(b))
 }
 
 func NotEqualsInt(a Object, b int64) (bool, error) {
-	if lhs, ok := a.(Integer); ok {
-		return int64(lhs) != b, nil
+	if x, ok := AsInt(a); ok {
+		return x != b, nil
 	}
-	return NotEquals(a, Integer(b))
+	return NotEquals(a, NewInt(b))
 }
