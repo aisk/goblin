@@ -281,6 +281,102 @@ random order over a working set larger than the cache got 37% faster (one
 cache miss per string instead of two), while reading them in allocation order
 got about 4% slower, the 16-byte headers having been packed more densely.
 
+## Addendum: small containers and call arguments
+
+Same machine and method as the two addenda above, in two steps, each against
+the commit before it; all four runs of every benchmark printed identical
+output. `records` is not one of the eleven benchmarks: it is the script below,
+written to exercise what the first step changed.
+
+```
+# Small containers: dict records, items(), pairs with destructuring,
+# instances of a user type, Bytes concatenation.
+type Point(x, y) {
+    func norm1(self) { return self.x + self.y }
+}
+var names = ["ada", "grace", "alan", "ken"]
+var total = 0
+var blob = Bytes("")
+var ab = Bytes("ab")
+var cd = Bytes("cd")
+var round = 0
+while round < 200000 {
+    var rec = {"name": names[round % 4], "age": round % 90, "score": round % 7, "ok": true}
+    total = total + rec["age"] + rec["score"]
+    for k, v in rec.items() {
+        if k == "score" { total = total + v }
+    }
+    var a, b = [round % 3, round % 5]
+    var p = Point(a, b)
+    total = total + p.norm1()
+    blob = ab + cd
+    total = total + blob.size
+    round = round + 1
+}
+print(total)
+```
+
+**Step 1, `1b33664` against `fa4329a`.** A List, Dict or interpreter instance
+whose size is known when it is made shares one allocation with up to 8
+elements (`object.AllocInline`): list literals, `items()` pairs, `split`
+results, dict literals, instance fields. A dict of at most 8 slots has no
+index map and is searched by stored hash. Bytes are boxed as blocks, like
+strings.
+
+| benchmark | build-exe before | build-exe after | run before | run after |
+|---|---:|---:|---:|---:|
+| records | 467 | 355 | 870 | 630 |
+| fib | 22 | 22 | 1563 | 1556 |
+| sieve | 744 | 751 | 1571 | 1607 |
+| mandelbrot | 19 | 19 | 1820 | 1754 |
+| nqueens | 242 | 242 | 2029 | 1986 |
+| matmul | 568 | 566 | 1754 | 1830 |
+| hanoi | 29 | 29 | 1228 | 1251 |
+| wordfreq | 1611 | 1585 | 2402 | 2395 |
+| objects | 378 | 383 | 2602 | 2493 |
+| callbacks | 437 | 432 | 2352 | 2276 |
+| logparse | 2220 | 2158 | 2401 | 2360 |
+| strbuild | 1671 | 1622 | 2444 | 2450 |
+
+Only `records` moves beyond noise (−24% / −28%). `wordfreq`'s seven-key dict
+now takes the unindexed path and is no slower.
+
+**Step 2, `cd1ef35` against `1b33664`.** Profiles then showed the cost of
+building call arguments. The interpreter passes keyword arguments through
+per-call-site frame temps as it already did positional ones (`d.get(k,
+default=0)` allocated twice per call), and unpacks a list for `var a, b = xs`
+in one allocation instead of two. Compiled code stores the arguments of a call
+made inside a loop into windows of a per-activation array instead of a
+composite literal, which escapes through the interface call and so cost an
+allocation per call.
+
+| benchmark | build-exe before | build-exe after | run before | run after |
+|---|---:|---:|---:|---:|
+| records | 296 | 301 | 632 | 505 |
+| fib | 22 | 22 | 1586 | 1536 |
+| sieve | 748 | 603 | 1608 | 1559 |
+| mandelbrot | 19 | 19 | 1867 | 1838 |
+| nqueens | 242 | 242 | 2044 | 1989 |
+| matmul | 568 | 557 | 1822 | 1727 |
+| hanoi | 29 | 29 | 1260 | 1221 |
+| wordfreq | 1586 | 1190 | 2040 | 1745 |
+| objects | 380 | 380 | 2559 | 2540 |
+| callbacks | 426 | 427 | 2314 | 2305 |
+| logparse | 2101 | 1481 | 2358 | 2199 |
+| strbuild | 1649 | 1525 | 2449 | 2387 |
+
+Compiled `wordfreq` (−25%), `logparse` (−30%), `sieve` (−19%) and `strbuild`
+(−8%) gain, and the interpreter's `wordfreq` (−14%) and `records` (−20%).
+Two first attempts regressed and were reworked before this measurement. The
+keyword temps first lived in the frame itself, which grew a four-slot frame
+from 128 to 152 bytes, into the next size class, and slowed `callbacks` under
+`goblin run` by 20%; they now sit with the defer stack in a side struct
+allocated at first use, keeping the frame at its old size. And windows were
+first used at every call site, which slowed compiled `callbacks` by 6%: in a
+microbenchmark of a body making two calls once per activation, one 32-byte
+window array took 102 ns against 82 ns for two 16-byte literals, so windows
+are now used only by call sites inside a loop of their body.
+
 ## Reproducing
 
 ```sh
