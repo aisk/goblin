@@ -242,6 +242,45 @@ fib and mandelbrot were already unboxed in compiled code and do not move.
 mandelbrot's 19 ms was confirmed over 15 runs each (one batch measured 25,
 noise).
 
+## Addendum: string blocks
+
+Same Raspberry Pi 5 and method as the addendum above, best of 5, both binaries
+built from their own checkout; all four runs of every benchmark printed
+identical output. `strbuild` is new this round.
+
+`String` stays `type String string`, but a string the runtime builds (a
+concatenation, `*`, `upper`/`lower` of ASCII text, `replace`, `join`, an
+interpolation, `String` of an Int) is now one allocation holding the string
+header followed by its bytes, with the Object assembled from String's itab
+and the block's address; ASCII one-character strings (indexing, iterating,
+`to_char`) come from a table and do not allocate. Substrings (`split`, `trim`,
+slices) still share their parent's bytes: copying them into a block of their
+own measured slower.
+
+| benchmark | build-exe before | build-exe after | run before | run after |
+|---|---:|---:|---:|---:|
+| fib | 22 | 22 | 1566 | 1541 |
+| sieve | 801 | 773 | 1557 | 1571 |
+| mandelbrot | 19 | 19 | 1760 | 1823 |
+| nqueens | 242 | 242 | 1995 | 2009 |
+| matmul | 558 | 570 | 1783 | 1759 |
+| hanoi | 29 | 29 | 1161 | 1203 |
+| wordfreq | 1655 | 1615 | 2371 | 2377 |
+| objects | 385 | 382 | 2554 | 2583 |
+| callbacks | 432 | 426 | 2237 | 2306 |
+| logparse | 2128 | 2155 | 2412 | 2173 |
+| strbuild | 2209 | 1650 | 3154 | 2438 |
+
+Only `strbuild` (−25% / −23%) and `logparse` under `goblin run` (−10%, its
+line building and `String` conversions) move beyond noise; the rest are within
+the ±3% this machine drifts between batches. `logparse` build-exe measured
++3% in one batch and −2% in another, and a build with blocks switched off ran
+slower than both, so that is drift too. In microbenchmarks a concatenation
+went from 2 allocations and 88 ns to 1 and 58 ns, and reading strings in a
+random order over a working set larger than the cache got 37% faster (one
+cache miss per string instead of two), while reading them in allocation order
+got about 4% slower, the 16-byte headers having been packed more densely.
+
 ## Reproducing
 
 ```sh

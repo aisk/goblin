@@ -1,6 +1,6 @@
 # Goblin Benchmarks
 
-Ten benchmarks, each implemented in **Goblin, Go, JavaScript, Lua and Python**.
+Eleven benchmarks, each implemented in **Goblin, Go, JavaScript, Lua and Python**.
 They exist to track Goblin's interpreter and transpiler performance against
 well-understood reference points, and to catch behavioural drift between the
 two Goblin backends — every implementation must print byte-identical output.
@@ -23,7 +23,7 @@ passing a keyword argument.
 | `matmul/` | nested loops over indexed 2-D lists | 240×240 | `66354048000` |
 | `hanoi/` | deep recursion, mutating an outer variable | 21 disks | `2097151` |
 
-The other four are shaped like ordinary scripts, and exist because the six
+The other five are shaped like ordinary scripts, and exist because the six
 above missed a whole class of cost: built-in method calls, keyword arguments,
 user types, and functions passed around as values.
 
@@ -33,6 +33,7 @@ user types, and functions passed around as values.
 | `objects/` | user types, method calls, attribute writes, an overloaded operator | 400 particles × 4500 steps | `65827383000000` |
 | `callbacks/` | closures, composition, one call per element through `map`/`filter`/`reduce` | 2000 elements × 1600 rounds | `2135467200` |
 | `logparse/` | string building, trim/split/prefix tests, `Int` conversion, dict counting | 4000 lines × 280 rounds | `97 16795800` |
+| `strbuild/` | many short strings: concatenation, interpolation, `String` of an Int, indexing and iterating characters, `upper`, `replace`, `join` | 800000 rounds | `21200950 Bs/barbara/3` |
 
 Sizes are tuned so the Goblin interpreter takes a few seconds per benchmark.
 That makes the compiled languages finish in milliseconds — their numbers
@@ -83,7 +84,7 @@ Latest measurements: [RESULTS.md](RESULTS.md).
 `run.sh` does not diff outputs. To verify all five languages agree:
 
 ```sh
-for b in fib sieve mandelbrot nqueens matmul hanoi wordfreq objects callbacks logparse; do
+for b in fib sieve mandelbrot nqueens matmul hanoi wordfreq objects callbacks logparse strbuild; do
     go run ./$b/$b.go > /tmp/$b.ref
     for cmd in "python3 $b/$b.py" "lua $b/$b.lua" "node $b/$b.js" "goblin run $b/$b.goblin"; do
         $cmd | diff -q /tmp/$b.ref - >/dev/null || echo "MISMATCH: $b <- $cmd"

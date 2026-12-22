@@ -27,7 +27,7 @@ Goblin is a toy programming language that transpiles to Go code. Source files (`
 - Programs that need something only a Go test can provide live in a subdirectory of `examples/` with their own test running both backends: `closeprobe/testdata` (a test-only builtin), `exitprocess` (programs calling `os.exit`, run as real processes by `exit_process_test.go` to check stdout, stderr and the exit status on both backends) and `httpserver/testdata/http_tasks.goblin`, the http chapter's tasks against a local `httptest` server whose addresses arrive in `GOBLIN_HTTP_TEST_URL` / `GOBLIN_HTTPS_TEST_URL`
 
 ### Benchmarking
-- `bench/run.sh [repeats]` - Time six compute-only benchmarks across Goblin (both backends), Go, Node, Lua and Python; prints a Markdown table
+- `bench/run.sh [repeats]` - Time the benchmarks (six compute-only, five script-shaped) across Goblin (both backends), Go, Node, Lua and Python; prints a Markdown table
 - Every implementation of a benchmark must print byte-identical output, so `bench/` also serves as a cross-backend behaviour check
 - Latest measurements and the performance analysis live in `bench/RESULTS.md`
 

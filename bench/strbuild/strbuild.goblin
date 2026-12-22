@@ -1,0 +1,23 @@
+# Building many short strings: concatenation, interpolation, Int conversion,
+# indexing and iterating characters, upper, replace and join.
+var names = ["ada", "grace", "alan", "edsger", "barbara", "donald", "ken"]
+var checksum = 0
+var joined = ""
+var round = 0
+while round < 800000 {
+    var name = names[round % 7]
+    var tag = name + "#" + String(round % 1000)
+    var label = "{tag}: {round % 97} points"
+    var quiet = label.upper().replace("POINTS", "pts")
+    var vowels = 0
+    for c in name {
+        if c == "a" || c == "e" || c == "i" || c == "o" || c == "u" {
+            vowels = vowels + 1
+        }
+    }
+    var ends = quiet[0] + quiet[quiet.size - 1]
+    joined = [ends, name, String(vowels)].join("/")
+    checksum = checksum + joined.size + quiet.size
+    round = round + 1
+}
+print(checksum, joined)
