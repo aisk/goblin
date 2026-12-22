@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"cmp"
 	"sort"
-	"strings"
 )
 
 type List struct {
@@ -87,7 +86,7 @@ func (l *List) Join(args CallArgs) (Object, error) {
 			}
 			elements = append(elements, s)
 		}
-		return String(strings.Join(elements, string(sep))), nil
+		return joinStrings(elements, string(sep)), nil
 	case Bytes:
 		parts := make([][]byte, len(l.Elements))
 		for i, elem := range l.Elements {

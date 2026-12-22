@@ -94,6 +94,9 @@ func (q seq) replace(old, new string, count int64, limited bool) (Object, error)
 		}
 		n = int(count)
 	}
+	if q.chars {
+		return replaceString(q.text, old, new, n), nil
+	}
 	return q.wrap(strings.Replace(q.text, old, new, n)), nil
 }
 

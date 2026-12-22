@@ -111,7 +111,7 @@ func (i intValue) ToChar(args CallArgs) (Object, error) {
 	if !utf8.ValidRune(rune(i)) {
 		return nil, NewValueError("to_char() code point %d is not a Unicode scalar value", int64(i))
 	}
-	return String(string(rune(i))), nil
+	return CharString(rune(i)), nil
 }
 
 var IntConstructorFn = &Function{Name: "Int", Fn: IntConstructor}

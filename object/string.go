@@ -29,14 +29,14 @@ func (s String) Upper(args CallArgs) (Object, error) {
 	if err := RequireNoArgs("upper", args); err != nil {
 		return nil, err
 	}
-	return String(strings.ToUpper(string(s))), nil
+	return changeCase(string(s), true), nil
 }
 
 func (s String) Lower(args CallArgs) (Object, error) {
 	if err := RequireNoArgs("lower", args); err != nil {
 		return nil, err
 	}
-	return String(strings.ToLower(string(s))), nil
+	return changeCase(string(s), false), nil
 }
 
 // trim removes the characters in chars from one or both ends, Unicode
@@ -220,7 +220,7 @@ func (s String) Compare(other Object) (int, error) {
 func (s String) Add(other Object) (Object, error) {
 	switch v := other.(type) {
 	case String:
-		return String(string(s) + string(v)), nil
+		return ConcatString(string(s), string(v)), nil
 	default:
 		return nil, NewOperandError(OpAdd, "String", other)
 	}
@@ -240,7 +240,7 @@ func (s String) Multiply(other Object) (Object, error) {
 		if err := checkRepeat(len(s), n); err != nil {
 			return nil, err
 		}
-		return String(strings.Repeat(string(s), int(n))), nil
+		return repeatString(string(s), int(n)), nil
 	default:
 		return nil, NewOperandError(OpMultiply, "String", other)
 	}
@@ -288,7 +288,7 @@ func (s String) Iterator() (Iterator, error) {
 		// Like a Go range over a string, an invalid byte reads as U+FFFD.
 		r, size := utf8.DecodeRuneInString(rest)
 		rest = rest[size:]
-		return String(string(r)), true, nil
+		return CharString(r), true, nil
 	}), nil
 }
 
@@ -306,7 +306,7 @@ func (s String) Index(index Object) (Object, error) {
 	}
 	// Like iteration, an invalid byte reads as U+FFFD.
 	r, _ := utf8.DecodeRuneInString(str[runeOffset(str, i):])
-	return String(string(r)), nil
+	return CharString(r), nil
 }
 
 func (s String) GetAttr(name string) (Object, error) {
@@ -348,11 +348,15 @@ func StringConstructor(args CallArgs) (Object, error) {
 	if err := ap.Finish(); err != nil {
 		return nil, err
 	}
-	s, err := value.ToString()
+	if s, ok := value.(String); ok {
+		return s, nil
+	}
+	var buf [64]byte
+	b, err := appendText(buf[:0], value)
 	if err != nil {
 		return nil, err
 	}
-	return String(s), nil
+	return MakeStringBytes(b), nil
 }
 
 // Interpolate builds the value of a string literal with `{expression}` parts
@@ -360,17 +364,13 @@ func StringConstructor(args CallArgs) (Object, error) {
 // any other value as the text print shows for it (ToString, through Show for
 // a user type). Both backends evaluate the parts and call it.
 func Interpolate(parts ...Object) (Object, error) {
-	var b strings.Builder
+	var buf [256]byte
+	b := buf[:0]
 	for _, part := range parts {
-		if s, ok := part.(String); ok {
-			b.WriteString(string(s))
-			continue
-		}
-		s, err := part.ToString()
-		if err != nil {
+		var err error
+		if b, err = appendText(b, part); err != nil {
 			return nil, err
 		}
-		b.WriteString(s)
 	}
-	return String(b.String()), nil
+	return MakeStringBytes(b), nil
 }

@@ -56,7 +56,7 @@ func boolToInt(b bool) int {
 func (b Bool) Add(other Object) (Object, error) {
 	switch v := other.(type) {
 	case String:
-		return String(b.String() + string(v)), nil
+		return ConcatString(b.String(), string(v)), nil
 	default:
 		return nil, NewOperandError(OpAdd, "Bool", other)
 	}
