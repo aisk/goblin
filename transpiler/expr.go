@@ -37,12 +37,7 @@ func (g *generator) transpileListLiteral(list *ast.ListLiteral, onError errHandl
 		return nil, nil, err
 	}
 
-	// Parenthesized so a method call on the literal (`[...][i]` emits
-	// `.Index(i)`, a condition `.ToBool()`) applies to the pointer: Go reads
-	// `&T{...}.M()` as `&(T{...}.M())`.
-	return preStmts, jen.Parens(jen.Op("&").Qual(pathObject, "List").Values(
-		jen.Id("Elements").Op(":").Index().Qual(pathObject, "Object").Values(elements...),
-	)), nil
+	return preStmts, jen.Qual(pathObject, "NewListOf").Call(elements...), nil
 }
 
 func (g *generator) transpileIndexExpression(expr *ast.IndexExpression, onError errHandler) ([]jen.Code, *jen.Statement, error) {
@@ -126,7 +121,7 @@ func (g *generator) transpileDictLiteral(dict *ast.DictLiteral, onError errHandl
 
 	dictVar := g.localName("dict")
 	preStmts = append(preStmts,
-		jen.Id(dictVar).Op(":=").Qual(pathObject, "NewDict").Call(),
+		jen.Id(dictVar).Op(":=").Qual(pathObject, "NewDictCap").Call(jen.Lit(len(dict.Elements))),
 	)
 
 	for _, elem := range dict.Elements {

@@ -1,7 +1,6 @@
 package object
 
 import (
-	"bytes"
 	"cmp"
 	"sort"
 )
@@ -13,6 +12,22 @@ type List struct {
 }
 
 var _ Object = &List{}
+
+// NewList returns a List of n nil elements for the caller to fill, sharing
+// one allocation with them when n is small (see AllocInline).
+func NewList(n int) *List {
+	l, elements := AllocInline[List, Object](n)
+	l.Elements = elements
+	return l
+}
+
+// NewListOf returns a List holding a copy of elements, in one allocation when
+// there are few.
+func NewListOf(elements ...Object) *List {
+	l := NewList(len(elements))
+	copy(l.Elements, elements)
+	return l
+}
 
 func (l *List) Size() Object {
 	return NewInt(int64(len(l.Elements)))
@@ -96,7 +111,23 @@ func (l *List) Join(args CallArgs) (Object, error) {
 			}
 			parts[i] = part
 		}
-		return Bytes(bytes.Join(parts, sep)), nil
+		if len(parts) == 0 {
+			return emptyBytes, nil
+		}
+		n := len(sep) * (len(parts) - 1)
+		for _, part := range parts {
+			n += len(part)
+		}
+		if n == 0 {
+			return emptyBytes, nil
+		}
+		o, buf := newBytesBlock(n)
+		done := copy(buf, parts[0])
+		for _, part := range parts[1:] {
+			done += copy(buf[done:], sep)
+			done += copy(buf[done:], part)
+		}
+		return o, nil
 	}
 	return nil, NewTypeError("join() argument 'sep' must be String or Bytes, got %s", sepObj.TypeName())
 }
@@ -228,8 +259,7 @@ func (l *List) Copy(args CallArgs) (Object, error) {
 	if err := RequireNoArgs("copy", args); err != nil {
 		return nil, err
 	}
-	elements := append([]Object(nil), l.Elements...)
-	return &List{Elements: elements}, nil
+	return NewListOf(l.Elements...), nil
 }
 
 func (l *List) TypeName() string { return "List" }
@@ -290,10 +320,9 @@ func (l *List) Compare(other Object) (int, error) {
 func (l *List) Add(other Object) (Object, error) {
 	switch v := other.(type) {
 	case *List:
-		newElements := make([]Object, len(l.Elements)+len(v.Elements))
-		copy(newElements, l.Elements)
-		copy(newElements[len(l.Elements):], v.Elements)
-		return &List{Elements: newElements}, nil
+		result := NewList(len(l.Elements) + len(v.Elements))
+		copy(result.Elements[copy(result.Elements, l.Elements):], v.Elements)
+		return result, nil
 	default:
 		return nil, NewOperandError(OpAdd, "List", other)
 	}
@@ -314,11 +343,11 @@ func (l *List) Multiply(other Object) (Object, error) {
 	if err := checkRepeat(len(l.Elements), v); err != nil {
 		return nil, err
 	}
-	newElements := make([]Object, len(l.Elements)*int(v))
+	result := NewList(len(l.Elements) * int(v))
 	for i := 0; i < int(v); i++ {
-		copy(newElements[i*len(l.Elements):], l.Elements)
+		copy(result.Elements[i*len(l.Elements):], l.Elements)
 	}
-	return &List{Elements: newElements}, nil
+	return result, nil
 }
 
 // RMultiply repeats the list when it is the right operand, so `2 * [1, 2]`
@@ -479,7 +508,8 @@ func (l *List) mapMethod(args CallArgs) (Object, error) {
 	if err := ap.Finish(); err != nil {
 		return nil, err
 	}
-	newElems := make([]Object, 0, len(l.Elements))
+	result := NewList(len(l.Elements))
+	newElems := result.Elements[:0]
 	argv := make(Args, 1)
 	for i, n := 0, len(l.Elements); i < n && i < len(l.Elements); i++ {
 		argv[0] = l.Elements[i]
@@ -489,7 +519,8 @@ func (l *List) mapMethod(args CallArgs) (Object, error) {
 		}
 		newElems = append(newElems, res)
 	}
-	return &List{Elements: newElems}, nil
+	result.Elements = newElems
+	return result, nil
 }
 
 func (l *List) filterMethod(args CallArgs) (Object, error) {

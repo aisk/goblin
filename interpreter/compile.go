@@ -854,15 +854,15 @@ func (c *compiler) expr(expr ast.Expression) exprFn {
 	case *ast.ListLiteral:
 		elems := c.exprs(e.Elements)
 		return func(f *frame) (object.Object, error) {
-			elements := make([]object.Object, len(elems))
+			l := object.NewList(len(elems))
 			for i, el := range elems {
 				v, err := el(f)
 				if err != nil {
 					return nil, err
 				}
-				elements[i] = v
+				l.Elements[i] = v
 			}
-			return &object.List{Elements: elements}, nil
+			return l, nil
 		}
 
 	case *ast.DictLiteral:
@@ -873,7 +873,7 @@ func (c *compiler) expr(expr ast.Expression) exprFn {
 			values[i] = c.expr(el.Value)
 		}
 		return func(f *frame) (object.Object, error) {
-			d := object.NewDict()
+			d := object.NewDictCap(len(keys))
 			for i := range keys {
 				k, err := keys[i](f)
 				if err != nil {

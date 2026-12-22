@@ -118,7 +118,6 @@ func BindArguments(funcName string, params []string, defaults []ParamDefault, va
 	if varArgsParam == "" && len(call.Positional) > len(params) {
 		return nil, NewTypeError("%s() takes %d positional arguments, got %d", funcName, len(params), len(call.Positional))
 	}
-
 	extra := 0
 	if varArgsParam != "" {
 		extra++
@@ -127,17 +126,31 @@ func BindArguments(funcName string, params []string, defaults []ParamDefault, va
 		extra++
 	}
 	bound := make([]Object, len(params)+extra)
+	if err := BindArgumentsInto(bound, funcName, params, defaults, varArgsParam, kwArgsParam, call); err != nil {
+		return nil, err
+	}
+	return bound, nil
+}
+
+// BindArgumentsInto is BindArguments storing into bound, which must be all
+// nil and hold one element per parameter plus one per capture parameter
+// declared, for a caller that allocates it together with something else.
+func BindArgumentsInto(bound []Object, funcName string, params []string, defaults []ParamDefault, varArgsParam, kwArgsParam string, call CallArgs) error {
+	if varArgsParam == "" && len(call.Positional) > len(params) {
+		return NewTypeError("%s() takes %d positional arguments, got %d", funcName, len(params), len(call.Positional))
+	}
+	extra := len(bound) - len(params)
 
 	// Fast path for the overwhelmingly common call shape: only fixed
 	// parameters, all supplied positionally.
 	if extra == 0 && len(call.Keyword) == 0 && len(call.Positional) == len(params) {
 		copy(bound, call.Positional)
-		return bound, nil
+		return nil
 	}
 
 	if len(call.Keyword) > 1 {
 		if name, dup := call.Keyword.Duplicate(); dup {
-			return nil, NewTypeError("%s() got multiple values for argument '%s'", funcName, name)
+			return NewTypeError("%s() got multiple values for argument '%s'", funcName, name)
 		}
 	}
 
@@ -160,13 +173,13 @@ func BindArguments(funcName string, params []string, defaults []ParamDefault, va
 			// Every slot below fixedCount already took a positional
 			// argument, so a keyword naming one is a second value for it.
 			if index < fixedCount {
-				return nil, NewTypeError("%s() got multiple values for argument '%s'", funcName, kw.Name)
+				return NewTypeError("%s() got multiple values for argument '%s'", funcName, kw.Name)
 			}
 			bound[index] = kw.Value
 			continue
 		}
 		if kwArgsParam == "" {
-			return nil, NewTypeError("%s() got an unexpected keyword argument '%s'", funcName, kw.Name)
+			return NewTypeError("%s() got an unexpected keyword argument '%s'", funcName, kw.Name)
 		}
 		kwExtras = append(kwExtras, kw)
 	}
@@ -178,33 +191,33 @@ func BindArguments(funcName string, params []string, defaults []ParamDefault, va
 		if i < len(defaults) && defaults[i] != nil {
 			value, err := defaults[i]()
 			if err != nil {
-				return nil, err
+				return err
 			}
 			bound[i] = value
 			continue
 		}
-		return nil, NewTypeError("%s() missing required argument: '%s'", funcName, param)
+		return NewTypeError("%s() missing required argument: '%s'", funcName, param)
 	}
 
 	next := len(params)
 	if varArgsParam != "" {
-		rest := []Object{}
+		var rest []Object
 		if len(call.Positional) > len(params) {
-			rest = append(rest, call.Positional[len(params):]...)
+			rest = call.Positional[len(params):]
 		}
-		bound[next] = &List{Elements: rest}
+		bound[next] = NewListOf(rest...)
 		next++
 	}
 
 	if kwArgsParam != "" {
-		d := NewDict()
+		d := NewDictCap(len(kwExtras))
 		for _, kw := range kwExtras {
 			if err := d.Set(String(kw.Name), kw.Value); err != nil {
-				return nil, err
+				return err
 			}
 		}
 		bound[next] = d
 	}
 
-	return bound, nil
+	return nil
 }

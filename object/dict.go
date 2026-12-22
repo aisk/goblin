@@ -16,6 +16,12 @@ type DictEntry struct {
 // hash, so distinct keys that collide form a short chain. get, set and remove
 // are O(1) on average; once holes make up half the slots, the next removal
 // compacts them away, which keeps that amortised and iteration O(size).
+//
+// A small dict has no index: while there are at most smallDictMax slots,
+// lookup scans them comparing the stored hashes, which is faster than a map
+// at that size and saves allocating one. The index is built when a slot past
+// that is added, and dropped again when compaction brings the slots back
+// under it.
 type Dict struct {
 	NoReflectedOps
 	NoAssignment
@@ -34,6 +40,9 @@ type dictSlot struct {
 // hashKey hashes a key for bucket placement. Only Hashable types can be dict
 // keys; anything else raises the TypeError hash() raises.
 func hashKey(key Object) (uint64, error) { return Hash(key) }
+
+// smallDictMax is the most slots a dict keeps without an index.
+const smallDictMax = InlineMax
 
 // keysMatch decides, within a bucket, whether a stored key and a lookup key
 // are the same dict key. That is Goblin's == with one exception: a NaN key
@@ -60,33 +69,45 @@ func (d *Dict) Keys(args CallArgs) (Object, error) {
 	if err := RequireNoArgs("keys", args); err != nil {
 		return nil, err
 	}
-	keys := make([]Object, 0, d.count)
-	for _, entry := range d.Entries() {
-		keys = append(keys, entry.Key)
+	keys := NewList(d.count)
+	i := 0
+	for _, slot := range d.slots {
+		if slot.Key != nil {
+			keys.Elements[i] = slot.Key
+			i++
+		}
 	}
-	return &List{Elements: keys}, nil
+	return keys, nil
 }
 
 func (d *Dict) Values(args CallArgs) (Object, error) {
 	if err := RequireNoArgs("values", args); err != nil {
 		return nil, err
 	}
-	values := make([]Object, 0, d.count)
-	for _, entry := range d.Entries() {
-		values = append(values, entry.Value)
+	values := NewList(d.count)
+	i := 0
+	for _, slot := range d.slots {
+		if slot.Key != nil {
+			values.Elements[i] = slot.Value
+			i++
+		}
 	}
-	return &List{Elements: values}, nil
+	return values, nil
 }
 
 func (d *Dict) Items(args CallArgs) (Object, error) {
 	if err := RequireNoArgs("items", args); err != nil {
 		return nil, err
 	}
-	items := make([]Object, 0, d.count)
-	for _, entry := range d.Entries() {
-		items = append(items, &List{Elements: []Object{entry.Key, entry.Value}})
+	items := NewList(d.count)
+	i := 0
+	for _, slot := range d.slots {
+		if slot.Key != nil {
+			items.Elements[i] = NewListOf(slot.Key, slot.Value)
+			i++
+		}
 	}
-	return &List{Elements: items}, nil
+	return items, nil
 }
 
 func (d *Dict) Contains(args CallArgs) (Object, error) {
@@ -204,7 +225,7 @@ func (d *Dict) Copy(args CallArgs) (Object, error) {
 	if err := RequireNoArgs("copy", args); err != nil {
 		return nil, err
 	}
-	result := NewDict()
+	result := NewDictCap(d.count)
 	for _, entry := range d.Entries() {
 		if err := result.Set(entry.Key, entry.Value); err != nil {
 			return nil, err
@@ -215,6 +236,14 @@ func (d *Dict) Copy(args CallArgs) (Object, error) {
 
 func NewDict() *Dict {
 	return &Dict{}
+}
+
+// NewDictCap returns an empty dict with room for n entries, allocated
+// together with them when n is small (see AllocInline).
+func NewDictCap(n int) *Dict {
+	d, slots := AllocInline[Dict, dictSlot](n)
+	d.slots = slots[:0]
+	return d
 }
 
 // Len returns the number of entries.
@@ -237,6 +266,22 @@ func (d *Dict) lookup(key Object) (int32, uint64, error) {
 	hash, err := hashKey(key)
 	if err != nil {
 		return -1, 0, err
+	}
+	if d.index == nil {
+		// A user eq may change the dict, so the length is read every step.
+		for i := 0; i < len(d.slots); i++ {
+			if d.slots[i].hash != hash || d.slots[i].Key == nil {
+				continue
+			}
+			match, err := keysMatch(d.slots[i].Key, key)
+			if err != nil {
+				return -1, hash, err
+			}
+			if match {
+				return int32(i), hash, nil
+			}
+		}
+		return -1, hash, nil
 	}
 	pos, ok := d.index[hash]
 	if !ok {
@@ -267,7 +312,18 @@ func (d *Dict) Set(key, value Object) error {
 		return nil
 	}
 	if d.index == nil {
-		d.index = make(map[uint64]int32)
+		if len(d.slots) == smallDictMax && d.count < len(d.slots) {
+			d.dropHoles()
+		}
+		if len(d.slots) < smallDictMax {
+			if cap(d.slots) == 0 {
+				d.slots = make([]dictSlot, 0, 4)
+			}
+			d.slots = append(d.slots, dictSlot{DictEntry: DictEntry{Key: key, Value: value}, hash: hash, next: -1})
+			d.count++
+			return nil
+		}
+		d.buildIndex()
 	}
 	next, ok := d.index[hash]
 	if !ok {
@@ -293,7 +349,22 @@ func (d *Dict) remove(key Object) (Object, bool, error) {
 	if err != nil || pos < 0 {
 		return nil, false, err
 	}
-	// Unlink the slot from its hash chain.
+	if d.index != nil {
+		d.unlink(pos, hash)
+	}
+	value := d.slots[pos].Value
+	d.slots[pos] = dictSlot{next: -1}
+	d.count--
+	if d.count == 0 {
+		d.slots, d.index = d.slots[:0], nil
+	} else if holes := len(d.slots) - d.count; holes > 8 && holes > d.count {
+		d.compact()
+	}
+	return value, true, nil
+}
+
+// unlink takes the slot at pos out of its hash chain.
+func (d *Dict) unlink(pos int32, hash uint64) {
 	if head := d.index[hash]; head == pos {
 		if next := d.slots[pos].next; next >= 0 {
 			d.index[hash] = next
@@ -308,35 +379,52 @@ func (d *Dict) remove(key Object) (Object, bool, error) {
 			}
 		}
 	}
-	value := d.slots[pos].Value
-	d.slots[pos] = dictSlot{next: -1}
-	d.count--
-	if d.count == 0 {
-		d.slots, d.index = d.slots[:0], nil
-	} else if holes := len(d.slots) - d.count; holes > 8 && holes > d.count {
-		d.compact()
-	}
-	return value, true, nil
 }
 
-// compact drops the holes removals left, rebuilding the hash chains for the
-// new positions. Live slots keep their relative order.
+// compact drops the holes removals left into a right-sized slice, rebuilding
+// the hash chains for the new positions, or dropping the index when few
+// slots are left. Live slots keep their relative order.
 func (d *Dict) compact() {
 	slots := make([]dictSlot, 0, d.count)
-	index := make(map[uint64]int32, d.count)
 	for _, slot := range d.slots {
+		if slot.Key != nil {
+			slots = append(slots, slot)
+		}
+	}
+	d.slots, d.index = slots, nil
+	if len(slots) > smallDictMax {
+		d.buildIndex()
+	}
+}
+
+// dropHoles compacts a dict without an index in place.
+func (d *Dict) dropHoles() {
+	live := d.slots[:0]
+	for _, slot := range d.slots {
+		if slot.Key != nil {
+			live = append(live, slot)
+		}
+	}
+	clear(d.slots[len(live):])
+	d.slots = live
+}
+
+// buildIndex indexes every live slot, linking the slots that share a hash
+// from the latest back to the earliest.
+func (d *Dict) buildIndex() {
+	d.index = make(map[uint64]int32, len(d.slots)+1)
+	for i := range d.slots {
+		slot := &d.slots[i]
 		if slot.Key == nil {
 			continue
 		}
-		next, ok := index[slot.hash]
+		next, ok := d.index[slot.hash]
 		if !ok {
 			next = -1
 		}
 		slot.next = next
-		index[slot.hash] = int32(len(slots))
-		slots = append(slots, slot)
+		d.index[slot.hash] = int32(i)
 	}
-	d.slots, d.index = slots, index
 }
 
 func (d *Dict) TypeName() string { return "Dict" }

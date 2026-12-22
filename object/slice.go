@@ -18,13 +18,13 @@ func Slice(obj, low, high Object) (Object, error) {
 		if err != nil {
 			return nil, err
 		}
-		return &List{Elements: append([]Object(nil), v.Elements[lo:hi]...)}, nil
+		return NewListOf(v.Elements[lo:hi]...), nil
 	case Bytes:
 		lo, hi, err := sliceBounds(v, low, high, len(v))
 		if err != nil {
 			return nil, err
 		}
-		return NewBytes(v[lo:hi]), nil
+		return MakeBytes(v[lo:hi]), nil
 	case String:
 		// Positions count characters, as size and iteration do.
 		s := string(v)

@@ -39,10 +39,12 @@ func (b Bytes) Add(other Object) (Object, error) {
 	if !ok {
 		return nil, NewOperandError(OpAdd, "Bytes", other)
 	}
-	result := make([]byte, 0, len(b)+len(v))
-	result = append(result, b...)
-	result = append(result, v...)
-	return Bytes(result), nil
+	if len(b)+len(v) == 0 {
+		return emptyBytes, nil
+	}
+	o, buf := newBytesBlock(len(b) + len(v))
+	copy(buf[copy(buf, b):], v)
+	return o, nil
 }
 
 func (b Bytes) Minus(Object) (Object, error) {
@@ -59,7 +61,15 @@ func (b Bytes) Multiply(other Object) (Object, error) {
 	if err := checkRepeat(len(b), n); err != nil {
 		return nil, err
 	}
-	return Bytes(bytes.Repeat(b, int(n))), nil
+	if len(b) == 0 || n == 0 {
+		return emptyBytes, nil
+	}
+	o, buf := newBytesBlock(len(b) * int(n))
+	done := copy(buf, b)
+	for done < len(buf) {
+		done += copy(buf[done:], buf[:done])
+	}
+	return o, nil
 }
 
 // RMultiply repeats the bytes when they are the right operand, so `3 * b`
@@ -178,7 +188,7 @@ func (b Bytes) TrimPrefix(args CallArgs) (Object, error) {
 	if err != nil {
 		return nil, err
 	}
-	return NewBytes(bytes.TrimPrefix(b, prefix)), nil
+	return MakeBytes(bytes.TrimPrefix(b, prefix)), nil
 }
 
 func (b Bytes) TrimSuffix(args CallArgs) (Object, error) {
@@ -186,7 +196,7 @@ func (b Bytes) TrimSuffix(args CallArgs) (Object, error) {
 	if err != nil {
 		return nil, err
 	}
-	return NewBytes(bytes.TrimSuffix(b, suffix)), nil
+	return MakeBytes(bytes.TrimSuffix(b, suffix)), nil
 }
 
 func (b Bytes) Replace(args CallArgs) (Object, error) {
@@ -265,11 +275,14 @@ func BytesConstructor(args CallArgs) (Object, error) {
 	}
 	switch v := value.(type) {
 	case Bytes:
-		return NewBytes(v), nil
+		return MakeBytes(v), nil
 	case String:
-		return NewBytes([]byte(v)), nil
+		return MakeBytes(v), nil
 	case *List:
-		result := make([]byte, len(v.Elements))
+		if len(v.Elements) == 0 {
+			return emptyBytes, nil
+		}
+		o, result := newBytesBlock(len(v.Elements))
 		for i, elem := range v.Elements {
 			n, ok := AsInt(elem)
 			if !ok || n < 0 || n > 255 {
@@ -277,7 +290,7 @@ func BytesConstructor(args CallArgs) (Object, error) {
 			}
 			result[i] = byte(n)
 		}
-		return Bytes(result), nil
+		return o, nil
 	default:
 		return nil, NewTypeError("Bytes() argument 'value' must be String, Bytes, or List, got %s", value.TypeName())
 	}

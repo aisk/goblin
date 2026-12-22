@@ -173,3 +173,32 @@ func TestStringBlockBuildersMatchStrings(t *testing.T) {
 		}
 	}
 }
+
+func TestBytesBlocks(t *testing.T) {
+	if !bytesBlocks {
+		t.Fatal("bytes blocks fell back to ordinary boxing on this runtime")
+	}
+	o := MakeBytes("hello")
+	b, ok := o.(Bytes)
+	if !ok || string(b) != "hello" || cap(b) != len(b) {
+		t.Fatalf("MakeBytes reads %q (cap %d)", b, cap(b))
+	}
+	h1, _ := Hash(o)
+	h2, _ := Hash(Bytes("hello"))
+	if h1 != h2 {
+		t.Fatal("block hashes differently")
+	}
+	if eq, err := Equals(o, Bytes("hello")); err != nil || !eq {
+		t.Fatal("block does not equal an ordinary Bytes")
+	}
+	// Appending to a Bytes read out of a block must move it, never write
+	// past the block.
+	grown := append(b, '!')
+	if string(b) != "hello" || string(grown) != "hello!" {
+		t.Fatalf("append wrote into the block: %q, %q", b, grown)
+	}
+	runtime.GC()
+	if e := MakeBytes(""); e.(Bytes) == nil || len(e.(Bytes)) != 0 {
+		t.Fatal("empty Bytes")
+	}
+}

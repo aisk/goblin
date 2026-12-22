@@ -225,3 +225,55 @@ func appendText(b []byte, o Object) ([]byte, error) {
 	}
 	return append(b, s...), nil
 }
+
+// Bytes blocks are string blocks for Bytes: the slice header, with its
+// capacity equal to its length, followed by the bytes. A Bytes is never
+// written in place, so nothing ever appends into the header's capacity.
+const bytesHeaderSize = unsafe.Sizeof([]byte(nil))
+
+var (
+	bytesItab = func() unsafe.Pointer {
+		var o Object = Bytes("x")
+		return (*ifaceWords)(unsafe.Pointer(&o)).tab
+	}()
+	// bytesBlocks is set by init once a block has read back correctly.
+	bytesBlocks bool
+	// emptyBytes is boxed once: boxing an empty but non-nil slice allocates.
+	emptyBytes Object = Bytes{}
+)
+
+func init() { bytesBlocks = bytesBlocksWork() }
+
+// newBytesBlock returns a Bytes of n bytes together with those bytes, for the
+// caller to fill before the Bytes is shared. n must be positive.
+func newBytesBlock(n int) (Object, []byte) {
+	if !bytesBlocks {
+		b := make([]byte, n)
+		return Bytes(b), b
+	}
+	words := make([]uint64, (int(bytesHeaderSize)+n+7)/8)
+	base := unsafe.Pointer(&words[0])
+	data := unsafe.Slice((*byte)(unsafe.Add(base, bytesHeaderSize)), n)
+	*(*[]byte)(base) = data
+	o := ifaceWords{bytesItab, base}
+	return *(*Object)(unsafe.Pointer(&o)), data
+}
+
+func bytesBlocksWork() bool {
+	bytesBlocks = true
+	o, b := newBytesBlock(3)
+	copy(b, "abc")
+	v, ok := o.(Bytes)
+	_, isHashable := o.(Hashable)
+	return ok && isHashable && string(v) == "abc" && len(v) == 3 && cap(v) == 3 && o.TypeName() == "Bytes"
+}
+
+// MakeBytes boxes a copy of b, of either kind of text, in one allocation.
+func MakeBytes[T ~string | ~[]byte](b T) Object {
+	if len(b) == 0 {
+		return emptyBytes
+	}
+	o, buf := newBytesBlock(len(b))
+	copy(buf, b)
+	return o
+}

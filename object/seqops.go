@@ -48,15 +48,15 @@ func (q seq) wrap(s string) Object {
 	if q.chars {
 		return String(s)
 	}
-	return Bytes(s)
+	return MakeBytes(s)
 }
 
 func (q seq) wrapAll(parts []string) *List {
-	elements := make([]Object, len(parts))
+	l := NewList(len(parts))
 	for i, part := range parts {
-		elements[i] = q.wrap(part)
+		l.Elements[i] = q.wrap(part)
 	}
-	return &List{Elements: elements}
+	return l
 }
 
 func (q seq) contains(value string) Object { return Bool(strings.Contains(q.text, value)) }
@@ -151,7 +151,7 @@ func splitSpace(s string, n int) []string {
 func (q seq) cut(sep string) Object {
 	before, after, found := strings.Cut(q.text, sep)
 	if !found {
-		return &List{Elements: []Object{q.wrap(q.text), Nil}}
+		return NewListOf(q.wrap(q.text), Nil)
 	}
-	return &List{Elements: []Object{q.wrap(before), q.wrap(after)}}
+	return NewListOf(q.wrap(before), q.wrap(after))
 }

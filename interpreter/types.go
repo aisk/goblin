@@ -91,11 +91,12 @@ func defineType(tp *typeProto, g *globals, f *frame) error {
 // construct binds call arguments to fields through the shared
 // object.BindArguments, so diagnostics match the transpiled backend exactly.
 func (t *goblinType) construct(args object.CallArgs) (object.Object, error) {
-	fields, err := object.BindArguments(t.name, t.params, t.defaults, "", "", args)
-	if err != nil {
+	in, fields := object.AllocInline[instance, object.Object](len(t.params))
+	if err := object.BindArgumentsInto(fields, t.name, t.params, t.defaults, "", "", args); err != nil {
 		return nil, err
 	}
-	return object.NewUser(&instance{typ: t, fields: fields}), nil
+	in.typ, in.fields = t, fields
+	return object.NewUser(in), nil
 }
 
 // fieldIndex locates a declared field by name, returning -1 when the type has
