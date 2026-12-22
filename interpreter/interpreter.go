@@ -30,27 +30,57 @@ import (
 // known number of parents to reach its slot.
 //
 // temps is the activation's scratch space for call arguments. Each call site
-// owns a fixed window of it, so a positional call allocates no argument
-// slice. Only the activation that owns the frame ever touches its temps:
-// recursion and goroutines always run in a frame of their own.
+// owns a fixed window of it, so a call allocates no argument slice. Only the
+// activation that owns the frame ever touches its temps: recursion and
+// goroutines always run in a frame of their own.
 //
-// defers is the stack of calls the activation deferred, nil until its first
-// `defer` runs. Only the frame of a function call or module run has one;
-// block frames push onto the frame of the body they belong to.
+// extra holds what few activations need, allocated at first use, so that
+// the frame of every call stays small: keyword-argument temps, and the stack
+// of calls the activation deferred. Only the frame of a function call or
+// module run defers; block frames push onto the frame of the body they
+// belong to.
 type frame struct {
 	parent *frame
 	slots  []object.Object
 	temps  []object.Object
-	defers *object.Defers
+	extra  *frameExtra
+}
+
+type frameExtra struct {
+	kwTemps []object.KwArg
+	defers  object.Defers
+}
+
+func (f *frame) more() *frameExtra {
+	if f.extra == nil {
+		f.extra = &frameExtra{}
+	}
+	return f.extra
+}
+
+// kwTemps returns the frame's keyword-argument temps, n of them, allocating
+// them at the first keyword call the activation makes.
+func (f *frame) kwTemps(n int) []object.KwArg {
+	x := f.more()
+	if x.kwTemps == nil {
+		x.kwTemps = make([]object.KwArg, n)
+	}
+	return x.kwTemps
+}
+
+// frameShape is the size of a frame: its variable slots and positional
+// temps.
+type frameShape struct {
+	nvars, ntemps int
 }
 
 // runDefers runs the calls the activation of f deferred, for a body that
 // ended with err, and returns the error the activation ends with.
 func (f *frame) runDefers(err error) error {
-	if f.defers == nil {
+	if f.extra == nil || f.extra.defers == nil {
 		return err
 	}
-	return f.defers.Run(err)
+	return f.extra.defers.Run(err)
 }
 
 // Frames up to a few dozen slots are allocated together with their storage,
@@ -74,7 +104,8 @@ type (
 	}
 )
 
-func newFrame(parent *frame, nvars, ntemps int) *frame {
+func newFrame(parent *frame, shape frameShape) *frame {
+	nvars, ntemps := shape.nvars, shape.ntemps
 	n := nvars + ntemps
 	var f *frame
 	var buf []object.Object

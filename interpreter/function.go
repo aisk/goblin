@@ -31,9 +31,8 @@ type funcProto struct {
 	// whose all-positional calls skip object.BindArguments.
 	plain bool
 
-	nvars  int
-	ntemps int
-	body   stmtFn
+	shape frameShape
+	body  stmtFn
 }
 
 // function compiles a function body. Parameter defaults are compiled in the
@@ -98,7 +97,7 @@ func (c *compiler) function(name, fnName string, pos token.Pos, params []*ast.Pa
 	p.body = c.statements(body)
 	c.scope, c.noTemps, c.body = saved, savedNoTemps, savedBody
 
-	p.nvars, p.ntemps = fs.nvars, fs.maxTemp
+	p.shape = fs.shape()
 	if src, ok := pos.Context.(token.Sourcer); ok && src != nil {
 		p.module = source.ModuleName(src.Source())
 	}
@@ -150,7 +149,7 @@ func (p *funcProto) invoke(parent *frame, defaults []object.ParamDefault, self o
 	if !object.StackOK() {
 		return nil, object.WithFrame(object.NewRecursionDepthError(), p.frame)
 	}
-	f := newFrame(parent, p.nvars, p.ntemps)
+	f := newFrame(parent, p.shape)
 	slots := f.slots
 	if p.self {
 		slots[0] = self

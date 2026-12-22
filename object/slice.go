@@ -98,3 +98,20 @@ func Unpack(value Object, count int) ([]Object, error) {
 	}
 	return items, nil
 }
+
+// UnpackList is Unpack giving the values as a List of their own, for a
+// caller that keeps them as an Object; a List's elements are copied straight
+// into it, in one allocation when there are few.
+func UnpackList(value Object, count int) (*List, error) {
+	if l, ok := value.(*List); ok {
+		if len(l.Elements) != count {
+			return nil, NewValueError("cannot unpack %d values into %d targets", len(l.Elements), count)
+		}
+		return NewListOf(l.Elements...), nil
+	}
+	items, err := Unpack(value, count)
+	if err != nil {
+		return nil, err
+	}
+	return &List{Elements: items}, nil
+}

@@ -28,6 +28,33 @@ type frameScope struct {
 	nvars   int
 	temp    int
 	maxTemp int
+	// kwTemp and maxKwTemp do for keyword arguments what temp and maxTemp
+	// do for positional ones.
+	kwTemp    int
+	maxKwTemp int
+}
+
+// shape is the size of the frames this scope's code runs in.
+func (fs *frameScope) shape() frameShape {
+	return frameShape{nvars: fs.nvars, ntemps: fs.maxTemp}
+}
+
+// reserve takes a window of n positional and nkw keyword temps for a call
+// site, returning where each starts, and release gives it back once the
+// site's arguments are compiled, so call sites nested inside them take the
+// space above it.
+func (fs *frameScope) reserve(n, nkw int) (base, kwBase int) {
+	base, kwBase = fs.temp, fs.kwTemp
+	fs.temp += n
+	fs.kwTemp += nkw
+	fs.maxTemp = max(fs.maxTemp, fs.temp)
+	fs.maxKwTemp = max(fs.maxKwTemp, fs.kwTemp)
+	return base, kwBase
+}
+
+func (fs *frameScope) release(n, nkw int) {
+	fs.temp -= n
+	fs.kwTemp -= nkw
 }
 
 func (fs *frameScope) slot() int {
@@ -84,7 +111,7 @@ func newCompiler(g *globals) *compiler {
 // moduleFrame allocates the frame the module body runs in, sized once every
 // top-level statement has been compiled.
 func (c *compiler) moduleFrame() *frame {
-	return newFrame(nil, c.module.nvars, c.module.maxTemp)
+	return newFrame(nil, c.module.shape())
 }
 
 func (c *compiler) compileModule(stmts []ast.Statement) stmtFn {
@@ -272,9 +299,9 @@ func (c *compiler) block(stmts []ast.Statement) stmtFn {
 	if !own {
 		return body
 	}
-	nv, nt := fs.nvars, fs.maxTemp
+	shape := fs.shape()
 	return func(f *frame) (ctrl, object.Object, error) {
-		return body(newFrame(f, nv, nt))
+		return body(newFrame(f, shape))
 	}
 }
 
@@ -528,9 +555,9 @@ func (c *compiler) forLoop(s *ast.For) stmtFn {
 
 	var bind func(*frame, object.Object) *frame
 	if own {
-		nv, nt := fs.nvars, fs.maxTemp
+		shape := fs.shape()
 		bind = func(f *frame, item object.Object) *frame {
-			nf := newFrame(f, nv, nt)
+			nf := newFrame(f, shape)
 			nf.slots[idx] = item
 			return nf
 		}
@@ -685,10 +712,7 @@ func (c *compiler) deferCall(s *ast.Defer) stmtFn {
 			return ctrlNone, nil, err
 		}
 		body := up(f, hops)
-		if body.defers == nil {
-			body.defers = &object.Defers{}
-		}
-		body.defers.Push(func() error {
+		body.more().defers.Push(func() error {
 			if _, err := object.Call(fn, a); err != nil {
 				return positionError(err, pos)
 			}
@@ -717,11 +741,11 @@ func (c *compiler) destructure(s *ast.Destructure) stmtFn {
 		if err != nil {
 			return ctrlNone, nil, err
 		}
-		items, err := object.Unpack(v, len(stores))
+		items, err := object.UnpackList(v, len(stores))
 		if err != nil {
 			return ctrlNone, nil, err
 		}
-		f.slots[idx] = &object.List{Elements: items}
+		f.slots[idx] = items
 		for _, store := range stores {
 			if _, _, err := store(f); err != nil {
 				return ctrlNone, nil, err
@@ -735,11 +759,11 @@ func (c *compiler) destructure(s *ast.Destructure) stmtFn {
 // catchClause is one compiled catch clause. kind is nil for a catch-all
 // clause; own reports whether the clause body runs in a frame of its own.
 type catchClause struct {
-	kind   exprFn
-	own    bool
-	idx    int
-	body   stmtFn
-	nv, nt int
+	kind  exprFn
+	own   bool
+	idx   int
+	body  stmtFn
+	shape frameShape
 }
 
 func (c *compiler) tryCatch(s *ast.TryCatch) stmtFn {
@@ -758,7 +782,7 @@ func (c *compiler) tryCatch(s *ast.TryCatch) stmtFn {
 		cc.body = c.statements(clause.Body)
 		fs := c.scope.fs
 		c.pop()
-		cc.nv, cc.nt = fs.nvars, fs.maxTemp
+		cc.shape = fs.shape()
 	}
 	return func(f *frame) (ctrl, object.Object, error) {
 		ct, v, err := tryBody(f)
@@ -793,7 +817,7 @@ func (c *compiler) tryCatch(s *ast.TryCatch) stmtFn {
 				}
 			}
 			if cc.own {
-				nf := newFrame(f, cc.nv, cc.nt)
+				nf := newFrame(f, cc.shape)
 				nf.slots[cc.idx] = caught
 				return cc.body(nf)
 			}
@@ -1022,18 +1046,12 @@ func (c *compiler) args(args []ast.CallArgument) argsFn {
 			return func(*frame) (object.CallArgs, error) { return object.CallArgs{}, nil }
 		}
 		fs := c.scope.fs
-		base := fs.temp
-		// Reserve the window before compiling the arguments, so call sites
-		// nested inside them take the space above it.
-		fs.temp += n
-		if fs.temp > fs.maxTemp {
-			fs.maxTemp = fs.temp
-		}
+		base, _ := fs.reserve(n, 0)
 		fns := make([]exprFn, n)
 		for i, a := range args {
 			fns[i] = c.expr(a.Expr)
 		}
-		fs.temp -= n
+		fs.release(n, 0)
 		end := base + n
 		if n == 1 {
 			a0 := fns[0]
@@ -1058,6 +1076,10 @@ func (c *compiler) args(args []ast.CallArgument) argsFn {
 			}
 			return object.CallArgs{Positional: buf}, nil
 		}
+	}
+
+	if fn := c.keywordArgs(args); fn != nil {
+		return fn
 	}
 
 	kinds := make([]ast.CallArgumentKind, len(args))
@@ -1093,6 +1115,65 @@ func (c *compiler) args(args []ast.CallArgument) argsFn {
 			default:
 				return call, fmt.Errorf("interpreter: unsupported call argument kind %v", kinds[i])
 			}
+		}
+		return call, nil
+	}
+}
+
+// keywordArgs compiles a call with positional and keyword arguments only,
+// the shape of `d.get(k, default=0)`, into the call site's windows of the
+// frame's temps, so the call allocates no argument slices. It returns nil
+// for any other shape. A repeated keyword is passed on twice, for the callee
+// to reject as it would from the general path.
+func (c *compiler) keywordArgs(args []ast.CallArgument) argsFn {
+	if c.noTemps {
+		return nil
+	}
+	n, nkw := 0, 0
+	for _, a := range args {
+		switch a.Kind {
+		case ast.CallArgumentPositional:
+			n++
+		case ast.CallArgumentKeyword:
+			nkw++
+		default:
+			return nil
+		}
+	}
+	fs := c.scope.fs
+	base, kwBase := fs.reserve(n, nkw)
+	type arg struct {
+		fn   exprFn
+		name string
+		kw   bool
+	}
+	compiled := make([]arg, len(args))
+	for i, a := range args {
+		compiled[i] = arg{c.expr(a.Expr), a.Name, a.Kind == ast.CallArgumentKeyword}
+	}
+	fs.release(n, nkw)
+	end, kwEnd := base+n, kwBase+nkw
+	return func(f *frame) (object.CallArgs, error) {
+		pos := f.temps[base:end:end]
+		// fs is complete by the time anything runs.
+		kws := f.kwTemps(fs.maxKwTemp)[kwBase:kwEnd:kwEnd]
+		p, k := 0, 0
+		for _, a := range compiled {
+			v, err := a.fn(f)
+			if err != nil {
+				return object.CallArgs{}, err
+			}
+			if a.kw {
+				kws[k] = object.KwArg{Name: a.name, Value: v}
+				k++
+			} else {
+				pos[p] = v
+				p++
+			}
+		}
+		call := object.CallArgs{Keyword: kws}
+		if n > 0 {
+			call.Positional = pos
 		}
 		return call, nil
 	}
