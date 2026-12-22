@@ -251,6 +251,41 @@ func (g *generator) transpileExpressions(exprs []ast.Expression, onError errHand
 	return pre, codesOf(codes), nil
 }
 
+// windowedCallArgs stores a call's evaluated arguments into the windows
+// reserveArgs gave the call site and passes those windows as the call's
+// CallArgs. Each store is a statement of its own, after the statements the
+// arguments needed, in argument order.
+func (g *generator) windowedCallArgs(args []ast.CallArgument, codes []*jen.Statement, preStmts []jen.Code, base, kwBase int) ([]jen.Code, *jen.Statement, error) {
+	w := &g.body.args
+	p, k := base, kwBase
+	for i, arg := range args {
+		if arg.Kind == ast.CallArgumentKeyword {
+			if k == kwBase {
+				preStmts = append(preStmts, ensureWindow(w.kwVar, w.kwLen, jen.Qual(pathObject, "KwArg")))
+			}
+			preStmts = append(preStmts, jen.Id(w.kwVar).Index(jen.Lit(k)).Op("=").Qual(pathObject, "KwArg").Values(
+				jen.Id("Name").Op(":").Lit(arg.Name),
+				jen.Id("Value").Op(":").Add(codes[i]),
+			))
+			k++
+			continue
+		}
+		if p == base {
+			preStmts = append(preStmts, ensureWindow(w.posVar, w.posLen, jen.Qual(pathObject, "Object")))
+		}
+		preStmts = append(preStmts, jen.Id(w.posVar).Index(jen.Lit(p)).Op("=").Add(codes[i]))
+		p++
+	}
+	fields := jen.Dict{}
+	if p > base {
+		fields[jen.Id("Positional")] = jen.Id(w.posVar).Index(jen.Lit(base), jen.Lit(p), jen.Lit(p))
+	}
+	if k > kwBase {
+		fields[jen.Id("Keyword")] = jen.Id(w.kwVar).Index(jen.Lit(kwBase), jen.Lit(k), jen.Lit(k))
+	}
+	return preStmts, jen.Qual(pathObject, "CallArgs").Values(fields), nil
+}
+
 func (g *generator) transpileCallArguments(args []ast.CallArgument, onError errHandler) ([]jen.Code, *jen.Statement, error) {
 	// Fast path: without * and ** the whole argument list is known here, so it
 	// can be one composite literal instead of a callArgs temporary plus an
@@ -279,6 +314,13 @@ func (g *generator) transpileCallArguments(args []ast.CallArgument, onError errH
 		}
 	}
 	if staticShape {
+		n := 0
+		for _, arg := range args {
+			if arg.Kind == ast.CallArgumentPositional {
+				n++
+			}
+		}
+		base, kwBase, windowed := g.reserveArgs(n, len(args)-n)
 		ops := make([]operand, len(args))
 		for i, arg := range args {
 			argPreStmts, argExpr, err := g.transpileExpression(arg.Expr, onError)
@@ -288,6 +330,9 @@ func (g *generator) transpileCallArguments(args []ast.CallArgument, onError errH
 			ops[i] = operand{expr: arg.Expr, pre: argPreStmts, code: argExpr, native: tyDynamic}
 		}
 		preStmts, codes := g.sequence(ops)
+		if windowed {
+			return g.windowedCallArgs(args, codes, preStmts, base, kwBase)
+		}
 		positional := make([]jen.Code, 0, len(args))
 		keyword := make([]jen.Code, 0, len(args))
 		for i, arg := range args {

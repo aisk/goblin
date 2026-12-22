@@ -413,7 +413,12 @@ func (g *generator) transpileDefer(d *ast.Defer, onError errHandler) ([]jen.Code
 	if err != nil {
 		return nil, err
 	}
-	argsPre, args, err := g.transpileCallArguments(d.Call.Args, onError)
+	// The arguments outlive the statement, so they cannot sit in windows.
+	var argsPre []jen.Code
+	var args *jen.Statement
+	g.withoutArgWindows(func() {
+		argsPre, args, err = g.transpileCallArguments(d.Call.Args, onError)
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -598,6 +603,9 @@ func (g *generator) transpileStatement(stmt ast.Statement, onError errHandler) (
 		prelude = append(prelude, d)
 	}
 
+	// Call-argument windows live as long as the statement that reserved them.
+	defer g.releaseArgs(g.argMark())
+
 	var codes []jen.Code
 	var err error
 	switch v := stmt.(type) {
@@ -631,9 +639,13 @@ func (g *generator) transpileStatement(stmt ast.Statement, onError errHandler) (
 	case *ast.IfElse:
 		codes, err = g.transpileIfElse(v, onError)
 	case *ast.While:
+		g.body.args.loops++
 		codes, err = g.transpileWhile(v, onError)
+		g.body.args.loops--
 	case *ast.For:
+		g.body.args.loops++
 		codes, err = g.transpileFor(v, onError)
+		g.body.args.loops--
 	case *ast.Break:
 		codes, err = g.transpileBreak(v)
 	case *ast.Continue:

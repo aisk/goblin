@@ -13,7 +13,14 @@ import (
 // Callers must place the declaration before the parameter variable
 // declarations: the closures must capture the enclosing scope, not the
 // parameters a default expression may share a name with.
-func (g *generator) emitParamDefaults(params []*ast.Parameter) (jen.Code, string, error) {
+func (g *generator) emitParamDefaults(params []*ast.Parameter) (decl jen.Code, name string, err error) {
+	// A default is evaluated during a call to the function, in whatever the
+	// enclosing body's windows hold then, so it uses none of them.
+	g.withoutArgWindows(func() { decl, name, err = g.emitParamDefaultsIn(params) })
+	return decl, name, err
+}
+
+func (g *generator) emitParamDefaultsIn(params []*ast.Parameter) (jen.Code, string, error) {
 	hasDefault := false
 	for _, param := range params {
 		if param.HasDefault() {

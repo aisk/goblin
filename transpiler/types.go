@@ -360,8 +360,14 @@ func (g *generator) transpileTypeDefine(typeDef *ast.TypeDefine, onError errHand
 				entries = append(entries, jen.Nil())
 				continue
 			}
-			defaultPre, defaultValue, err := g.transpileExpression(field.DefaultValue, func(errVar string) jen.Code {
-				return jen.Return(jen.Nil(), jen.Id(errVar))
+			// Evaluated during a construction, like a parameter default.
+			var defaultPre []jen.Code
+			var defaultValue *jen.Statement
+			var err error
+			g.withoutArgWindows(func() {
+				defaultPre, defaultValue, err = g.transpileExpression(field.DefaultValue, func(errVar string) jen.Code {
+					return jen.Return(jen.Nil(), jen.Id(errVar))
+				})
 			})
 			if err != nil {
 				return nil, err

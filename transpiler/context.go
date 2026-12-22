@@ -98,6 +98,8 @@ type bodyState struct {
 	// the statement being generated, outermost first. A return closes each
 	// of them, innermost first, before it leaves the body.
 	iters []string
+	// args holds the body's call-argument windows (see argwindow.go).
+	args argWindows
 }
 
 // selfInfo is what direct self access needs to know about the enclosing
@@ -191,7 +193,11 @@ func (g *generator) nameBody(module, function string) {
 // before the function itself returns; an error they raise replaces the
 // body's result. body must end in a return, goType is the Go type of the
 // function's first result and zero its zero value.
+//
+// It also declares the body's call-argument windows, which every body passes
+// through here once generated.
 func (g *generator) wrapDeferred(body []jen.Code, goType, zero *jen.Statement) []jen.Code {
+	body = append(g.argWindowDecls(), body...)
 	if g.body.defers == "" {
 		return body
 	}

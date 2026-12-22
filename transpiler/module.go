@@ -298,6 +298,7 @@ func (g *generator) transpileModuleStatements(stmts []ast.Statement, onError err
 			body = append(body, codes...)
 		}
 	}
+	body = append(g.argWindowDecls(), body...)
 	if g.body.defers != "" {
 		// What the module body defers runs when the body ends, before
 		// Execute goes on to return the module value. The definitions

@@ -1,0 +1,65 @@
+# Call arguments built while other calls are being made: nested calls, calls
+# on both sides of an operator, short-circuits, defaults that call, deferred
+# calls, recursion and function values.
+func pair(a, b=0) { return [a, b] }
+func tag(x, label="v") { return "{label}{x}" }
+func noisy(x) { return pair(tag(x), tag(x, label="n")) }
+
+print(noisy(1))
+print(pair(pair(1, 2), pair(3, b=pair(4, b=5))))
+print(tag(1) + tag(2, label=tag(3)))
+
+var d = {"a": 1}
+print(d.get("a", default=tag(0)), d.get("z", default=tag(9, label=tag(8))))
+
+func with_default(x, y=tag(7, label="d")) { return pair(x, y) }
+print(with_default(tag(1)), with_default(tag(2), y=tag(3)))
+
+print(false || tag(5), true && pair(tag(1), b=tag(2)))
+
+func depth(n) {
+    if n == 0 { return pair(0) }
+    return pair(depth(n - 1), b=tag(n))
+}
+print(depth(3))
+
+func deferred() {
+    defer print(tag(1), tag(2, label="late"))
+    var shown = tag(3)
+    print(shown, pair(shown, b=tag(4)))
+}
+deferred()
+
+var fs = [func(x) { return pair(x, b=tag(x)) }]
+print(fs[0](tag(4)))
+
+var xs = [3, 1, 2]
+xs.sort(key=func(v) { return pair(v, b=tag(v))[0] }, descending=true)
+print(xs)
+
+type Box(value, label=tag(0, label="box")) {
+    func show(self, prefix="") { return tag(self.value, label=prefix + self.label) }
+}
+print(Box(1).show(), Box(tag(2), label="b").show(prefix=tag(9)))
+
+# The same shapes inside loops, where the compiled backend stores arguments
+# into windows it reuses on every iteration.
+var round = 0
+while round < 2 {
+    print(noisy(round), pair(pair(round, b=tag(round)), b=d.get("z", default=tag(round, label=tag(8)))))
+    print(false || tag(round), true && pair(tag(round), b=tag(round + 1)), depth(round))
+    round = round + 1
+}
+
+func looped(n) {
+    var out = []
+    for i in range(n) {
+        defer print("deferred", tag(i, label="d"), pair(i, b=tag(i)))
+        out.push(pair(tag(i), b=with_default(tag(i), y=tag(i + 1, label=tag(i)))))
+    }
+    return out
+}
+print(looped(3))
+for k, v in {"a": tag(1), "b": tag(2, label=tag(3))}.items() {
+    print(k, pair(v, b=Box(tag(k)).show(prefix=tag(v))))
+}
